@@ -28,7 +28,7 @@ export function amount(value: unknown): number | undefined {
 export function money(value: number | undefined, currency: string) {
   if (value === undefined) return "—";
   return new Intl.NumberFormat("en-NG", {
-    style: "currency", currency, maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    style: "currency", currency,
   }).format(value);
 }
 

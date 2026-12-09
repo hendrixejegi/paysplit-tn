@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import axios from "axios";
 import { redirect } from "next/navigation";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
-import { amount, dateLabel, list, money, record, text, unwrap } from "@/lib/dashboard";
+import { amount, dateLabel, list, minorAmount, money, record, text, unwrap } from "@/lib/dashboard";
 import dashboard from "../dashboard/dashboard.module.css";
 import { ProfileDialog } from "../dashboard/profile-dialog";
 import { PersonalDetails } from "./personal-details";
@@ -98,7 +98,7 @@ async function ProfileContent() {
                 const theme = /vacation|travel/i.test(category) ? "travel" : /emergency|health/i.test(category) ? "emergency" : "other";
                 return <li key={text(wallet.id) ?? index} data-theme={theme}>
                   <span><strong>{text(wallet.name) ?? "Wallet"}</strong>{category && <small>{category}</small>}</span>
-                  <span>{money(amount(wallet.balance), currency)}</span>
+                  <span>{money(minorAmount(wallet.balance), text(wallet.currency) ?? currency)}</span>
                 </li>;
               })}</ul> : <p className={styles.card}>{walletData ? "No wallets yet." : "Wallets are unavailable."}</p>}
             </section>
@@ -114,8 +114,7 @@ async function ProfileContent() {
               <label className={styles.full}>Employer<input value={text(income.employer ?? income.employerName) ?? ""} placeholder="—" readOnly /></label>
               <label>Monthly Salary Amount<span className={styles.inputGroup}>
                 <span aria-hidden="true">{currency}</span>
-                <input value={money(amount(income.monthlyAmountKobo ?? income.monthlySalaryAmountKobo) !== undefined
-                  ? (amount(income.monthlyAmountKobo ?? income.monthlySalaryAmountKobo) ?? 0) / 100 : undefined, currency)} readOnly />
+                <input value={money(minorAmount(income.monthlyAmountKobo ?? income.monthlySalaryAmountKobo ?? income.monthlyAmount), currency)} readOnly />
               </span></label>
               <label>Expected Payday Day of Month<input value={amount(income.paydayDayOfMonth ?? income.payday) ?? ""} placeholder="—" readOnly /></label>
             </div>
