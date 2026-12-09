@@ -4,42 +4,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
-import { amount, dateLabel, list, minorAmount, money, record, text, unwrap } from "@/lib/dashboard";
+import { amount, list, record, text, unwrap } from "@/lib/dashboard";
+import { safeId, transaction } from "@/lib/transaction-display";
 import { transactionFilters, transactionParams, transactionTabs } from "@/lib/transaction-filters";
 import dash from "../dashboard/dashboard.module.css";
 import { ProfileDialog } from "../dashboard/profile-dialog";
 import { TransactionDetail, type Receipt } from "./transaction-detail";
-import { TransactionTable, type TransactionRow } from "./transaction-table";
+import { TransactionTable } from "./transaction-table";
 import styles from "./transactions.module.css";
 
 const limit = 10;
-const safeId = (value: unknown) => typeof value === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(value) ? value : undefined;
-const label = (value: unknown) => text(value)?.replaceAll("_", " ").replace(/^\p{L}/u, first => first.toUpperCase()) ?? "—";
-const timestamp = (value: unknown) => dateLabel(value, {
-  month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true,
-});
-
-function transaction(row: Record<string, unknown>): TransactionRow {
-  const destination = record(row.destination);
-  const type = text(row.destinationType ?? destination.type ?? row.type)?.toLowerCase();
-  const currency = text(row.currency);
-  const signed = minorAmount(row.signedAmount);
-  const total = signed ?? minorAmount(row.amount ?? row.totalDisbursedAmount ?? row.disbursedAmount);
-  const incoming = row.direction === "in" || type === "salary" || (signed ?? 0) > 0;
-  return {
-    id: safeId(row.id ?? row.transactionId),
-    reference: text(row.settlementReference ?? row.reference) ?? "—",
-    destination: text(row.destinationName ?? destination.name ?? row.recipientName ?? row.accountName ?? row.destination ?? row.narration) ?? "—",
-    category: text(record(row.category).name ?? row.categoryName ?? row.category) ?? "—",
-    date: timestamp(row.timestamp ?? row.date ?? row.createdAt),
-    status: label(row.status),
-    type: label(type),
-    tone: incoming ? "incoming" : type === "wallet" ? "wallet" : "outgoing",
-    amount: money(total, currency && /^[A-Z]{3}$/.test(currency) ? currency : "NGN"),
-    receiptAmount: money(total === undefined ? undefined : Math.abs(total), currency && /^[A-Z]{3}$/.test(currency) ? currency : "NGN"),
-  };
-}
-
 export default function TransactionsPage({ searchParams }: PageProps<"/transactions">) {
   return <Suspense fallback={<p className="p-8" role="status">Loading transactions…</p>}>
     <Transactions searchParams={searchParams} />
@@ -109,7 +83,7 @@ async function Transactions({ searchParams }: Pick<PageProps<"/transactions">, "
     <header className={dash.topbar}>
       <Link href="/dashboard" className={dash.brand}><Image src="/auth/0-imgVuesaxBoldForbidden.svg" width={30} height={30} alt="" /> Paysplit</Link>
       <nav className={dash.nav} aria-label="Main navigation">
-        <Link href="/dashboard">Dashboard</Link><Link href="/transactions" aria-current="page">Transactions</Link><span>Destination</span><span>Split Rules</span>
+        <Link href="/dashboard">Dashboard</Link><Link href="/transactions" aria-current="page">Transactions</Link><Link href="/destination">Destination</Link><span>Split Rules</span>
       </nav>
       <div className={dash.utilities}>
         <a className={dash.iconControl} href="#transaction-search" aria-label="Search transactions"><Image src="/kyc/imgSearch.svg" width={20} height={20} alt="" /></a>

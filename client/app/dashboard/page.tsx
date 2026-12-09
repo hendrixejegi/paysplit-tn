@@ -104,7 +104,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
     <header className={styles.topbar}>
       <Link href="/dashboard" className={styles.brand}><Image src="/auth/0-imgVuesaxBoldForbidden.svg" width={30} height={30} alt="" /> Paysplit</Link>
       <nav className={styles.nav} aria-label="Main navigation">
-        <Link href="/dashboard" aria-current="page">Dashboard</Link><Link href="/transactions">Transactions</Link><span>Destination</span><span>Split Rules</span>
+        <Link href="/dashboard" aria-current="page">Dashboard</Link><Link href="/transactions">Transactions</Link><Link href="/destination">Destination</Link><span>Split Rules</span>
       </nav>
       <div className={styles.utilities}>
         <a className={styles.iconControl} href="#activity-search" aria-label="Search activity"><Image src="/kyc/imgSearch.svg" width={20} height={20} alt="" /></a>

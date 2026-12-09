@@ -30,5 +30,6 @@ export async function createDashboardWallet(formData: FormData) {
     return { error: "Couldn’t create the wallet. Try again." };
   }
   revalidatePath("/dashboard");
+  revalidatePath("/destination");
   return { error: "" };
 }

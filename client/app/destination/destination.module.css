@@ -1,0 +1,50 @@
+.toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.toolbar nav a[aria-current="page"] { background: #e9e9e9; font-weight: 600; }
+.toolbar .add { min-height: 40px; padding: 8px 14px; gap: 8px; }
+.walletGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.walletGrid > p { grid-column: 1 / -1; padding: 24px; text-align: center; color: #475467; }
+.wallet { --accent: #8438df; --tint: #f3e9fd; min-width: 0; border-radius: 20px; padding: 24px; background: linear-gradient(var(--tint), white); }
+.wallet[data-theme="green"] { --accent: #078338; --tint: #e8fcec; }
+.wallet[data-theme="orange"] { --accent: #c34a19; --tint: #fff0e9; }
+.wallet[data-theme="blue"] { --accent: #0874b5; --tint: #e7f6ff; }
+.wallet[data-theme="red"] { --accent: #bc2a36; --tint: #ffebee; }
+.wallet[data-theme="yellow"] { --accent: #8b5b00; --tint: #fff6dd; }
+.wallet[data-theme="teal"] { --accent: #007767; --tint: #e4f9f4; }
+.wallet[data-theme="pink"] { --accent: #a83674; --tint: #fceaf4; }
+.wallet header { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.wallet header h2 { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.wallet header p { color: #475467; font-size: 13px; }
+.wallet header > strong { margin-left: auto; font-size: clamp(18px, 1.9vw, 28px); font-weight: 500; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.walletIcon { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 9px; background: var(--accent); }
+.walletIcon img { filter: brightness(0) invert(1); }
+.goal { margin-top: 28px; min-height: 64px; }
+.goal > div, .wallet footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; color: #475467; font-size: 13px; }
+.goal strong { color: #171918; }
+.goal progress { display: block; appearance: none; width: 100%; height: 20px; margin-top: 8px; border: 0; border-radius: 8px; overflow: hidden; background: #e9eeeb; }
+.goal progress::-webkit-progress-bar { background: #e9eeeb; }
+.goal progress::-webkit-progress-value { background: repeating-linear-gradient(130deg, #171918 0 5px, #303331 5px 7px); border-radius: 8px; }
+.goal progress::-moz-progress-bar { background: #171918; border-radius: 8px; }
+.wallet footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e4e4e4; }
+.wallet footer a { color: #171918; font-weight: 600; }
+.rowActions { display: flex; align-items: center; gap: 4px; }
+.rowActions a { display: grid; place-items: center; min-width: 30px; min-height: 30px; border-radius: 8px; font-size: 18px; }
+.rowActions a:hover { background: #edf4f9; }
+.rowActions a:last-child { color: #ae3b2c; }
+.dialog { width: min(480px, calc(100% - 28px)); padding: 24px; }
+.dialog::backdrop { backdrop-filter: blur(4px); background: rgb(0 0 0 / 38%); }
+.dialog header, .dialog footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.dialog header { margin-bottom: 20px; }
+.dialog h2 { font-size: 20px; font-weight: 600; }
+.dialog header button { min-width: 32px; font-size: 24px; line-height: 32px; }
+.dialog h3 { margin-bottom: 16px; font-weight: 600; }
+.dialog dl, .dialog fieldset { display: grid; gap: 12px; }
+.dialog dl > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dialog dt { color: #475467; }
+.dialog dd { text-align: right; overflow-wrap: anywhere; }
+.dialog label { display: grid; gap: 6px; }
+.dialog input, .dialog select { min-width: 0; width: 100%; min-height: 44px; border: 1px solid #dedede; border-radius: 10px; padding: 8px 10px; }
+.dialog footer { margin-top: 20px; }
+.dialog footer button { flex: 1; min-height: 44px; }
+.dialog [role="alert"] { color: #ae3b2c; margin-top: 12px; }
+@media (max-width: 1000px) { .walletGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .walletGrid { grid-template-columns: minmax(0, 1fr); } .wallet { padding: 16px; } }
