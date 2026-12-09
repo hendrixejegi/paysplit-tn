@@ -58,7 +58,7 @@ const ruleInput = z.object({
   method: z.enum(["fixed", "percentage"]),
   value: z.number().positive().max(Number.MAX_SAFE_INTEGER),
 }).refine(({ method, value }) => method === "fixed" ? Number.isSafeInteger(value) : value <= 100 && Number(value.toFixed(2)) === value);
-type SetupSaveResult = { saved?: boolean; expired?: boolean; error?: string };
+type SetupSaveResult = { saved?: boolean; expired?: boolean; error?: string; id?: string };
 
 export async function loadSetupOptions() {
   const { token } = await requireUser();
@@ -118,7 +118,9 @@ async function createSetupItem(endpoint: "beneficiaries" | "split-rules", input:
   const { token } = await requireUser();
   const isRule = endpoint === "split-rules";
   try {
-    await backend.post(`/api/v1/${endpoint}`, input, { headers: bearer(token) });
+    const { data } = await backend.post(`/api/v1/${endpoint}`, input, { headers: bearer(token) });
+    const payload = record(unwrap(data));
+    return { saved: true, id: text(record(payload.beneficiary ?? payload.rule ?? payload).id) };
   } catch (problem) {
     const status = axios.isAxiosError(problem) ? problem.response?.status : undefined;
     if (status === 401) return { expired: true };
@@ -127,5 +129,4 @@ async function createSetupItem(endpoint: "beneficiaries" | "split-rules", input:
       : "Check the bank details and category, then try again." };
     return { error: isRule ? "Couldn’t create your split rule. Try again." : "Couldn’t add your recipient. Try again." };
   }
-  return { saved: true };
 }

@@ -48,3 +48,8 @@
 .dialog [role="alert"] { color: #ae3b2c; margin-top: 12px; }
 @media (max-width: 1000px) { .walletGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .walletGrid { grid-template-columns: minmax(0, 1fr); } .wallet { padding: 16px; } }
+.addFull { grid-column: 1 / -1; }
+.addCategory { align-self: start; }
+.verifiedAccount, .verifyAccount { margin-top: 6px; font-size: 14px; }
+.verifiedAccount { color: #16714a; }
+.verifyAccount { color: #0874b5; text-decoration: underline; }
