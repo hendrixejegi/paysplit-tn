@@ -2,16 +2,12 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+Run the development server from the client directory:
 
 ```bash
+cd client
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
@@ -20,7 +16,13 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Learn More
+## Testing
+
+From `client/`, use `npm test` for Vitest unit tests. Install Chromium with
+`npx playwright install chromium`, then use `npm run test:e2e` for Playwright
+specs in `client/e2e/`. Playwright starts its own development server.
+
+## Next.js resources
 
 To learn more about Next.js, take a look at the following resources:
 
