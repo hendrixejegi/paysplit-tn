@@ -153,7 +153,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
           <span>{amount(allocation.activeCount ?? allocation.ruleCount) === 0 ? "No split rules set" : `${amount(allocation.activeCount ?? allocation.ruleCount) ?? "—"} splits running`}</span>
           {amount(allocation.percentOfSalary ?? allocation.percentage) !== undefined && <span className={styles.growth}><Image src="/dashboard/ArrowUp.svg" width={15} height={15} alt="" /> {amount(allocation.percentOfSalary ?? allocation.percentage)}% of salary</span>}
         </Metric>
-        <Metric label="Total in Wallets" value={money(amount(walletsTotal.amount ?? walletsTotal.total ?? summary.walletsTotal ?? summary.totalInWallets), currency)}>
+        <Metric label="Total in Wallets" value={money(amount(walletsTotal.amount ?? walletsTotal.total ?? summary.walletsTotal ?? summary.totalInWallets) ?? 0, currency)}>
           <span>Active wallets</span><span>{!api.wallets.unavailable && !wallets.length ? "No wallet created" : `${amount(walletsTotal.targetCount ?? walletsTotal.count) ?? "—"} target wallets`}</span>
         </Metric>
         <Metric label="Expected Next Split Run" value={dateLabel(next.date ?? next.expectedDate ?? summary.nextSplitRun)}>
@@ -296,8 +296,8 @@ function Partition({ partition, currency }: { partition: Record<string, unknown>
       </div>
     </div>
     <div className={styles.partitionBreakdown}>
-      <p><strong>{money(wallets, currency)}</strong><small>Wallets</small></p>
-      <p><strong>{money(beneficiaries, currency)}</strong><small>Beneficiaries</small></p>
+      <p><strong>{money(wallets ?? 0, currency)}</strong><small>Wallets</small></p>
+      <p><strong>{money(beneficiaries ?? 0, currency)}</strong><small>Beneficiaries</small></p>
     </div>
   </div>;
 }
