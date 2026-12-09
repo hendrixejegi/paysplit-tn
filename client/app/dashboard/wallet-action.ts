@@ -4,6 +4,7 @@ import axios from "axios";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
+import { record, text, unwrap } from "@/lib/dashboard";
 
 const wallet = z.object({
   name: z.string().trim().min(1).max(60),
@@ -20,8 +21,11 @@ export async function createDashboardWallet(formData: FormData) {
     targetAmount: target === null ? undefined : Number(target),
   });
   if (!input.success) return { error: "Enter a wallet name and choose a category and colour." };
+  let walletId: string | undefined;
   try {
-    await backend.post("/api/v1/wallets", input.data, { headers: bearer(token) });
+    const { data } = await backend.post("/api/v1/wallets", input.data, { headers: bearer(token) });
+    const response = record(unwrap(data));
+    walletId = text(record(response.wallet ?? response).id);
   } catch (problem) {
     const status = axios.isAxiosError(problem) ? problem.response?.status : undefined;
     if (status === 409) return { error: "You already have a wallet with that name." };
@@ -31,5 +35,5 @@ export async function createDashboardWallet(formData: FormData) {
   }
   revalidatePath("/dashboard");
   revalidatePath("/destination");
-  return { error: "" };
+  return { error: "", walletId };
 }
