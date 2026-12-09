@@ -1,0 +1,34 @@
+.modal {
+  inset: 28px 28px auto auto;
+  margin: 0;
+  width: min(400px, calc(100% - 56px));
+  max-height: calc(100dvh - 56px);
+}
+.modal::backdrop { background: rgb(0 0 0 / 40%); backdrop-filter: blur(4px); }
+.profileHeader { display: flex; align-items: center; gap: 12px; min-height: 89px; padding: 22px 24px; }
+.avatar { flex: none; border-radius: 50%; }
+.identity { min-width: 0; overflow-wrap: anywhere; }
+.identity h2 { font-size: 20px; font-weight: 600; line-height: 25px; color: #000; }
+.identity p { font-size: 14px; color: #59636e; }
+.close, .copy { display: grid; place-items: center; flex: none; min-width: 40px; min-height: 40px; border-radius: 8px; }
+.close { margin: -8px -6px 0 auto; align-self: flex-start; }
+.close:hover, .copy:hover { background: #f3f6f9; }
+.account { display: grid; gap: 13px; padding: 24px; }
+.account > div { position: relative; }
+.account dt, .copyStatus { font-size: 14px; color: #59636e; }
+.account dd { font-size: 16px; color: #000; overflow-wrap: anywhere; }
+.account .number { font-size: 28px; font-weight: 500; line-height: 34px; padding-right: 42px; }
+.copy { position: absolute; top: -8px; right: -8px; }
+.copyStatus { margin-top: 4px; }
+.confirmBody { padding: 24px 24px 20px; }
+.confirmBody h2 { font-size: 18px; font-weight: 600; line-height: 24px; }
+.confirmBody p { margin-top: 4px; color: #475467; font-size: 14px; line-height: 20px; }
+.confirmBody .error { margin-top: 12px; color: #b42318; }
+.divider { height: 25px; overflow: hidden; }
+.actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 24px 24px; }
+.secondary { min-height: 60px; border-radius: 12px; border: 1px solid #d0d5dd; color: #344054; box-shadow: 0 1px 2px #1018280d; }
+.secondary:hover:not(:disabled) { background: #f8fafc; }
+@media (max-width: 400px) {
+  .modal { top: 16px; right: 16px; width: calc(100% - 32px); max-height: calc(100dvh - 32px); }
+  .profileHeader, .account, .confirmBody, .actions { padding-inline: 16px; }
+}

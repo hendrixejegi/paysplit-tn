@@ -25,9 +25,9 @@ export function responseData(value: unknown): Record<string, unknown> {
   return record.data && typeof record.data === "object" ? responseData(record.data) : record;
 }
 
-export async function requireUser() {
+export async function getSession() {
   const token = (await cookies()).get(sessionCookie)?.value;
-  if (!token) redirect("/?auth=login");
+  if (!token) return null;
 
   try {
     const response = await backend.get("/api/v1/auth/me", { headers: bearer(token) });
@@ -38,4 +38,10 @@ export async function requireUser() {
     }
     throw error;
   }
+}
+
+export async function requireUser() {
+  const session = await getSession();
+  if (!session) redirect("/?auth=login");
+  return session;
 }

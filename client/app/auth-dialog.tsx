@@ -3,7 +3,6 @@
 import axios from "axios";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { authInputs, passwordFields } from "@/lib/auth";
@@ -23,7 +22,6 @@ export function AuthDialog({ step, onStep, onClose }: {
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [notice, setNotice] = useState("");
-  const router = useRouter();
 
   useEffect(() => {
     const element = dialog.current;
@@ -55,7 +53,7 @@ export function AuthDialog({ step, onStep, onClose }: {
         transition("welcome");
         break;
       case "login":
-        router.push(result.destination === "/dashboard" ? "/dashboard" : "/onboarding/kyc");
+        window.location.replace(result.destination === "/dashboard" ? "/dashboard" : "/onboarding/kyc");
         break;
       case "forgot":
         transition("verifyReset", "If an account exists for this email, we sent a reset code.");
@@ -66,7 +64,11 @@ export function AuthDialog({ step, onStep, onClose }: {
   }
 
   return <dialog ref={dialog} className={`auth-dialog ${step === "welcome" ? "auth-wide" : ""}`}
-    aria-labelledby="auth-title" onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    aria-labelledby="auth-title" onCancel={(event) => {
+      event.preventDefault();
+      if (step === "welcome") window.location.replace("/dashboard");
+      else onClose();
+    }}>
     {step === "welcome" ? <Welcome firstName={firstName} /> :
       <AuthForm key={step} step={step} email={email} notice={notice} onClose={onClose}
         onStep={transition} onSuccess={advance}
@@ -280,8 +282,8 @@ function Welcome({ firstName }: { firstName: string }) {
     </div>
     <div className="welcome-actions">
       <Image className="auth-divider" src="/auth/2-imgDividerWrap.svg" width={803} height={25} alt="" />
-      <Link href="/dashboard">Go to Dashboard</Link>
-      <Link href="/onboarding/kyc" className="primary">Continue to KYC</Link>
+      <Link href="/dashboard" replace>Go to Dashboard</Link>
+      <Link href="/onboarding/kyc" replace className="primary">Continue to KYC</Link>
     </div>
   </>;
 }
