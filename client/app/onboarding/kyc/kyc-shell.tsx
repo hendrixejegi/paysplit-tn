@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import styles from "./profile-basics.module.css";
 
 export function KycShell({ firstName, step, headingId, children }: {
-  firstName?: string; step: 0 | 1; headingId: string; children: ReactNode;
+  firstName?: string; step: 0 | 1 | 2; headingId: string; children: ReactNode;
 }) {
   const previous = <><Image src="/kyc/imgVuesaxLinearArrowLeft.svg" width={18} height={18} alt="" /> Previous</>;
   return <div className={styles.page}>
@@ -45,7 +45,8 @@ export function KycShell({ firstName, step, headingId, children }: {
         </aside>
         <section className={styles.workArea} aria-labelledby={headingId}>
           <div className={styles.stepActions}>
-            {step === 0 ? <button type="button" disabled>{previous}</button> : <Link href="/onboarding/kyc">{previous}</Link>}
+            {step === 0 ? <button type="button" disabled>{previous}</button> :
+              <Link href={step === 2 ? "/onboarding/kyc/identity" : "/onboarding/kyc"}>{previous}</Link>}
             <Link href="/dashboard">Skip step <Image src="/kyc/imgVuesaxLinearArrowRight.svg" width={18} height={18} alt="" /></Link>
           </div>
           {children}

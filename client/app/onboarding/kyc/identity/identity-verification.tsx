@@ -151,7 +151,7 @@ export function IdentityVerification({ country }: { country: KycCountry }) {
         {error && <p id="identity-error" role="alert" className={shell.feedback}>{error}</p>}
       </div>
     </div>
-    {verified ? <Link className="primary" href="/dashboard">Go to Dashboard</Link> :
+    {verified ? <Link className="primary" href="/onboarding/kyc/liveness">Continue to Biometrics Liveness</Link> :
       <button type="submit" className="primary" disabled={busy || !selected}>
         {busy ? "Verifying…" : isNigeria ? `Verify ${shortLabel ?? "identity"}` : "Submit for verification"}
       </button>}
