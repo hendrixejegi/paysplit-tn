@@ -1,0 +1,43 @@
+.fields { display: grid; gap: 22px; margin-top: 43px; }
+.regions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.region {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+  border: 1px solid #eaeaea; border-radius: 14px; padding: 12px;
+  color: #171918; font-size: 14px; line-height: 20px;
+}
+.region[data-selected="true"] { border-color: #121212; }
+.region small { color: #60636a; font-size: 13px; }
+.region img { flex: none; }
+.inactiveRadio { flex: none; width: 24px; height: 24px; border: 1.5px solid #e5e7ea; border-radius: 50%; }
+.methodField { min-width: 0; display: grid; gap: 7px; }
+.methodField legend { font-size: 14px; color: #344054; margin-bottom: 6px; }
+.methods {
+  display: flex; flex-wrap: wrap; gap: 2px; justify-self: start;
+  border-radius: 14px; background: #f7f7f7; padding: 4px;
+}
+.methods label {
+  cursor: pointer; border-radius: 11px; padding: 8px 11px;
+  color: #5c6068; font-size: 14px; line-height: 19px;
+}
+.methods label[data-selected="true"] { color: #171918; background: #eaeaea; font-weight: 500; }
+.methods label:has(:focus-visible), .upload:focus-within { outline: 2px solid #0874b5; outline-offset: 2px; }
+.number { width: 100%; height: 60px; padding: 0 14px; border: 1px solid #d0d5dd; border-radius: 12px; }
+.number::placeholder { color: #667085; }
+.number[aria-invalid="true"] { border-color: #b42318; }
+.hint { color: #475467; font-size: 14px; line-height: 20px; }
+.upload {
+  min-width: 0; min-height: 126px; display: grid; gap: 4px; justify-items: center;
+  align-content: center; padding: 12px; border: 1px solid #e4e7ec; border-radius: 12px;
+  color: #475467; text-align: center; cursor: pointer; font-size: 14px;
+}
+.uploadIcon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: #f5f7fa; }
+.upload strong { color: #182b56; font-weight: 600; }
+.fileName { overflow-wrap: anywhere; min-width: 0; }
+.upload small { font-size: 12px; }
+
+@media (max-width: 480px) {
+  .fields { margin-top: 28px; }
+  .regions { gap: 6px; }
+  .region { padding: 8px; }
+  .methods label { padding: 7px; font-size: 13px; }
+}

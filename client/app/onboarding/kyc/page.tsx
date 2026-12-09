@@ -1,5 +1,10 @@
 import { Suspense } from "react";
-import { backend, bearer, requireUser, responseData } from "@/lib/auth-server";
+import { cookies } from "next/headers";
+import { KycShell } from "./kyc-shell";
+import { backend, requireUser, responseData } from "@/lib/auth-server";
+import { kycCountries } from "@/lib/kyc-profile";
+import { kycCountryCookie, readKycCountry } from "@/lib/kyc-server";
+import { ProfileBasics } from "./profile-basics";
 
 export default function Kyc() {
   return <Suspense fallback={<p role="status" className="p-8">Checking your session…</p>}>
@@ -8,12 +13,15 @@ export default function Kyc() {
 }
 
 async function KycContent() {
-  const { token } = await requireUser();
-  const request = await backend.get("/api/v1/kyc/status", { headers: bearer(token) }).catch(() => null);
-  const step = responseData(request?.data).currentStep;
-  return <main className="mx-auto max-w-3xl p-8">
-    <h1 className="text-3xl font-semibold">Profile &amp; identity verification</h1>
-    {typeof step === "string" && <p className="mt-4">Next step: {step.replaceAll("_", " ").toLowerCase()}</p>}
-    {!request && <p className="mt-4">Verification progress is temporarily unavailable.</p>}
-  </main>;
+  const { token, data } = await requireUser();
+  const user = data.user ? responseData(data.user) : data;
+  const savedCountry = readKycCountry((await cookies()).get(kycCountryCookie)?.value, token) ?? user.countryCode;
+  const response = await backend.get("/api/v1/kyc/countries").catch(() => null);
+  const countries = kycCountries.safeParse(response?.data);
+
+  return <KycShell step={0} headingId="profile-basics-title" firstName={typeof user.firstName === "string" ? user.firstName : undefined}>
+    <ProfileBasics countries={countries.success ? countries.data : []}
+      savedCountry={typeof savedCountry === "string" ? savedCountry : undefined}
+      savedPhone={typeof user.phoneNumber === "string" ? user.phoneNumber : undefined} />
+  </KycShell>;
 }
