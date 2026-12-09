@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { ProfileAvatar } from "../profile/profile-avatar";
 import Link from "next/link";
-import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutFromDashboard } from "./logout-action";
 import dashboard from "./dashboard.module.css";
@@ -49,9 +48,13 @@ export function ProfileDialog({ firstName, fullName, tier, accountNumber, accoun
     setError("");
     try {
       const result = await logoutFromDashboard();
-      setError(result.error);
-    } catch (problem) {
-      unstable_rethrow(problem);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      dialog.current?.close();
+      window.location.replace("/");
+    } catch {
       setError("Couldn’t sign out. Try again.");
     } finally {
       setPending(false);

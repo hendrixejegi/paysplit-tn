@@ -2,7 +2,6 @@
 
 import axios from "axios";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { backend, bearer, cookieOptions, sessionCookie, setupCookie } from "@/lib/auth-server";
 import { kycCountryCookie } from "@/lib/kyc-server";
 
@@ -21,5 +20,5 @@ export async function logoutFromDashboard() {
   for (const name of [sessionCookie, setupCookie, kycCountryCookie]) {
     store.set(name, "", { ...cookieOptions, maxAge: 0 });
   }
-  redirect("/");
+  return { error: "" };
 }
