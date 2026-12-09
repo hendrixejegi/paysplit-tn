@@ -13,6 +13,7 @@ import { TransactionTable } from "../transactions/transaction-table";
 import table from "../transactions/transactions.module.css";
 import { DestinationDialog, type DestinationDetails } from "./destination-dialog";
 import { WalletOverview } from "./wallet-overview";
+import { BeneficiaryOverview } from "./beneficiary-overview";
 import styles from "./destination.module.css";
 
 const limit = 10;
@@ -43,13 +44,14 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
   const beneficiary = query.tab === "beneficiary";
   const selected = safeId(query.id);
   const expandedWallet = !beneficiary && query.mode === "wallet" ? selected : undefined;
+  const expandedBeneficiary = beneficiary && query.mode === "view" ? selected : undefined;
   const filterOptions = beneficiary ? beneficiaryFilters : expandedWallet ? historyFilters : walletFilters;
   const filter = filterOptions.find(([key]) => key === query.filter)?.[0] ?? "all";
   const search = text(query.search)?.trim().slice(0, 100);
   const requestedPage = Number(query.page);
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const mode = beneficiary
-    ? query.mode === "add" ? "add" : selected && (query.mode === "view" || query.mode === "edit" || query.mode === "remove") ? query.mode : undefined
+    ? query.mode === "add" ? "add" : selected && (query.mode === "edit" || query.mode === "remove") ? query.mode : undefined
     : undefined;
   const get = async (path: string, params?: object) => {
     try {
@@ -62,16 +64,19 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
   };
   const [walletsResponse, listResponse, categoryResponse, bankResponse, selectedResponse, profile, notifications, account] = await Promise.all([
     beneficiary || expandedWallet ? null : get("wallets"),
-    beneficiary ? get("beneficiaries", { page, limit, status: filter, search })
+    expandedBeneficiary ? get(`beneficiaries/${expandedBeneficiary}/transactions`, { page, limit, search })
+      : beneficiary ? get("beneficiaries", { page, limit, status: filter, search })
       : expandedWallet ? get(`wallets/${expandedWallet}/transactions`, { page, limit, filter, search })
         : get("transactions", { page, limit, type: "wallet", direction: filter, search }),
     !beneficiary || mode === "add" || mode === "edit" ? get("categories") : null,
     mode === "add" ? get("banks") : null,
-    expandedWallet ? get(`wallets/${expandedWallet}`) : selected && mode && mode !== "add" ? get(`beneficiaries/${selected}`) : null,
+    expandedWallet ? get(`wallets/${expandedWallet}`)
+      : selected && (expandedBeneficiary || (mode && mode !== "add")) ? get(`beneficiaries/${selected}`) : null,
     get("users/me/profile"), get("notifications", { limit: 3 }), get("salary-account"),
   ]);
   const wallets = list(walletsResponse?.data, "wallets");
-  const rows = list(listResponse.data, beneficiary ? "beneficiaries" : "transactions");
+  const beneficiaryList = beneficiary && !expandedBeneficiary;
+  const rows = list(listResponse.data, beneficiaryList ? "beneficiaries" : "transactions");
   const paginated = record(listResponse.data);
   const pagination = record(paginated.pagination ?? record(paginated.data).pagination);
   const total = amount(pagination.total);
@@ -93,12 +98,14 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
   const selectedPayload = record(unwrap(selectedResponse?.data));
   const wallet = { ...selectedPayload, ...record(selectedPayload.wallet) };
   const walletName = text(wallet.name) ?? "Wallet";
+  const recipient = { ...selectedPayload, ...record(selectedPayload.beneficiary) };
+  const recipientName = beneficiaryName(recipient);
 
   function href(changes: Record<string, string | undefined> = {}) {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries({
-      tab: beneficiary ? "beneficiary" : undefined, mode: expandedWallet ? "wallet" : undefined,
-      id: expandedWallet, filter: filter === "all" ? undefined : filter,
+      tab: beneficiary ? "beneficiary" : undefined, mode: expandedWallet ? "wallet" : expandedBeneficiary ? "view" : undefined,
+      id: expandedWallet ?? expandedBeneficiary, filter: filter === "all" || expandedBeneficiary ? undefined : filter,
       search, page: page > 1 ? String(page) : undefined, ...changes,
     })) if (value) params.set(key, value);
     return params.size ? `/destination?${params}` : "/destination";
@@ -127,7 +134,7 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
         <Link href="/dashboard">Dashboard</Link><Link href="/transactions">Transactions</Link><Link href="/destination" aria-current="page">Destination</Link><span>Split Rules</span>
       </nav>
       <div className={dash.utilities}>
-        <a className={dash.iconControl} href="#destination-search" aria-label="Go to search"><Image src="/kyc/imgSearch.svg" width={20} height={20} alt="" /></a>
+        {!expandedBeneficiary && <a className={dash.iconControl} href="#destination-search" aria-label="Go to search"><Image src="/kyc/imgSearch.svg" width={20} height={20} alt="" /></a>}
         <div className={dash.notifications}>
           <button type="button" className={dash.iconControl} popoverTarget="destination-notifications" aria-label="Notifications">
             <Image src="/kyc/imgVuesaxLinearNotification.svg" width={20} height={20} alt="" />
@@ -146,11 +153,15 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
       <div className={table.overview}><div><h1>Destinations</h1>
         <nav aria-label="Breadcrumb"><Link href="/dashboard">Dashboard</Link><span aria-hidden="true">/</span>
           {expandedWallet ? <><Link href="/destination">Destinations</Link><span aria-hidden="true">/</span><span aria-current="page">{walletName}</span></>
-            : <span aria-current="page">Destinations</span>}</nav>
+            : expandedBeneficiary ? <><Link href="/destination?tab=beneficiary">Destinations</Link><span aria-hidden="true">/</span><span aria-current="page">{recipientName}</span></>
+              : <span aria-current="page">Destinations</span>}</nav>
       </div></div>
       <div className={table.surface}>
         {expandedWallet ? <WalletOverview key={expandedWallet} id={expandedWallet} wallet={wallet} currency={currencyOf(wallet)}
-          unavailable={!selectedResponse?.data || selectedResponse.failed} categories={categories} /> : <div className={styles.toolbar}>
+          unavailable={!selectedResponse?.data || selectedResponse.failed} categories={categories} /> : expandedBeneficiary ?
+          <header className={styles.walletOverviewHeader}>
+            <Link href="/destination?tab=beneficiary" aria-label="Back to beneficiaries">←</Link><h2>{recipientName}</h2>
+          </header> : <div className={styles.toolbar}>
           <nav className={table.tabs} aria-label="Destination type">
             {tabs.map(([key, name]) => <Link key={key} href={key === "wallet" ? "/destination" : "/destination?tab=beneficiary"}
               aria-current={(beneficiary ? "beneficiary" : "wallet") === key ? "page" : undefined}>{name}</Link>)}
@@ -165,10 +176,13 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
               href={safeId(wallet.id) ? href({ mode: "wallet", id: safeId(wallet.id), filter: undefined, search: undefined, page: undefined }) : undefined} />)
             : <p>{walletsResponse?.failed ? "Wallets are unavailable." : "You haven’t created any wallets yet."}</p>}
         </div>}
+        <div className={expandedBeneficiary ? styles.beneficiaryLayout : undefined}>
+          {expandedBeneficiary && <BeneficiaryOverview beneficiary={recipient} name={recipientName} currency={currencyOf(recipient)}
+            unavailable={!selectedResponse?.data || selectedResponse.failed} />}
         <section className={table.panel} aria-labelledby="destination-list-title">
           <header className={table.panelHeader}>
-            <h2 id="destination-list-title">{beneficiary ? "All Beneficiaries" : expandedWallet ? "Wallet Transaction History" : "All Wallet Activity"}</h2>
-            <div className={table.controls}>
+            <h2 id="destination-list-title">{expandedBeneficiary ? "Transfer History" : beneficiary ? "All Beneficiaries" : expandedWallet ? "Wallet Transaction History" : "All Wallet Activity"}</h2>
+            {!expandedBeneficiary && <div className={table.controls}>
               <form action="/destination" role="search" className={dash.search}>
                 <Image src="/dashboard/VuesaxLinearSearchNormal.svg" width={18} height={18} alt="" />
                 <input id="destination-search" name="search" aria-label={beneficiary ? "Search beneficiaries" : "Search wallet activity"}
@@ -182,9 +196,9 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
                 {filterOptions.map(([key, name]) => <Link key={key} href={href({ filter: key === "all" ? undefined : key, page: undefined })}
                   aria-current={filter === key ? "true" : undefined}>{name}</Link>)}
               </nav>
-            </div>
+            </div>}
           </header>
-          {beneficiary ? <div className={table.tableWrap}><table>
+          {beneficiaryList ? <div className={table.tableWrap}><table>
             <thead><tr>{["Recipient / Entity", "Bank Name", "Account Number", "Category", "Next split", "Action"].map(label =>
               <th scope="col" key={label}>{label}</th>)}</tr></thead>
             <tbody>{rows.length ? rows.map((row, index) => {
@@ -196,17 +210,17 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
                 <td>{dateLabel(row.nextSplitDate ?? row.nextSplitAt ?? record(row.linkedRule).nextRunAt, { month: "short", day: "numeric" })}</td>
                 <td>{id && <div className={styles.rowActions}>
                   {([["view", "View", "◉"], ["edit", "Edit", "✎"], ["remove", "Remove", "×"]] as const).map(([action, label, icon]) =>
-                    <Link key={action} href={href({ mode: action, id })} scroll={false} prefetch={false}
+                    <Link key={action} href={href({ mode: action, id, ...(action === "view" ? { filter: undefined, page: undefined, search: undefined } : {}) })} scroll={false} prefetch={false}
                       aria-label={`${label} ${name}`} title={label}><span aria-hidden="true">{icon}</span></Link>)}
                 </div>}</td>
               </tr>;
             }) : <tr><td colSpan={6} className={table.empty}>{listResponse.failed ? "Beneficiaries are unavailable." : "No beneficiaries to display."}</td></tr>}</tbody>
           </table></div> : <TransactionTable key={href()} unavailable={listResponse.failed} rows={rows.map(row => {
             const entry = transaction(row);
-            return { ...entry, href: entry.id ? `/transactions?type=wallet&transaction=${entry.id}` : undefined };
+            return { ...entry, href: entry.id ? `/transactions?type=${beneficiary ? "beneficiary" : "wallet"}&transaction=${entry.id}` : undefined };
           })} />}
           <footer className={table.panelFooter}>
-            <p>{listResponse.failed ? "History unavailable" : `Showing ${rows.length}${total === undefined ? "" : ` of ${total.toLocaleString("en-NG")}`} ${beneficiary ? "beneficiaries" : "activity entries"}`}</p>
+            <p>{listResponse.failed ? "History unavailable" : `Showing ${rows.length}${total === undefined ? "" : ` of ${total.toLocaleString("en-NG")}`} ${beneficiaryList ? "beneficiaries" : "activity entries"}`}</p>
             {pages > 1 && <nav aria-label="Destination pages" className={table.pagination}>
               {page > 1 && <Link aria-label="Previous page" href={href({ page: String(page - 1) })}>‹</Link>}
               {visiblePages.map((value, index) => <span key={value}>
@@ -217,6 +231,7 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
             </nav>}
           </footer>
         </section>
+        </div>
       </div>
       {!beneficiary && !expandedWallet && <CreateWalletDialog categories={categories} />}
       {mode && <DestinationDialog key={`${mode}:${selected ?? ""}`} mode={mode}

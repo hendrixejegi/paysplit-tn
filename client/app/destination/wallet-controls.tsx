@@ -50,13 +50,17 @@ export function WalletControls({ id, name, balance, target, currency, categoryId
       <p>Available balance {money(balance, currency)}</p>
       <label>Amount to Move ({currency})<input name="amount" type="number" min="0.01" max={balance} step="0.01" required /></label>
     </WalletForm>
-    {rule && <WalletForm key={`${rule.id}:${rule.method}:${rule.value}`} id="wallet-rule-dialog" title="Reconfigure Rule" action="rule" itemId={rule.id}>
+    {rule && <LinkedRuleForm rule={rule} currency={currency} />}
+  </div>;
+}
+
+export function LinkedRuleForm({ rule, currency }: { rule: Rule; currency: string }) {
+  return <WalletForm key={`${rule.id}:${rule.method}:${rule.value}`} id="wallet-rule-dialog" title="Reconfigure Rule" action="rule" itemId={rule.id}>
       <label>Allocation Method<select name="method" defaultValue={rule.method}>
         <option value="fixed">Fixed amount ({currency})</option><option value="percentage">Percentage (%)</option>
       </select></label>
       <label>Allocation Value<input name="value" type="number" min="0.01" step="0.01" required defaultValue={rule.value} /></label>
-    </WalletForm>}
-  </div>;
+    </WalletForm>;
 }
 
 function WalletForm({ id, title, action, itemId, children }: {
