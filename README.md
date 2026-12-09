@@ -12,9 +12,12 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Authentication
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The Next.js server proxies authentication to the hosted PaySplit sandbox. Set
+`PAYSPLIT_API_URL` in `client/.env.local` to use another backend origin. The
+landing page includes signup, email verification, password setup, login, and
+password recovery. Live signup and recovery require access to a test inbox.
 
 ## Testing
 
