@@ -12,11 +12,13 @@ import { ProfileDialog } from "../dashboard/profile-dialog";
 import { TransactionTable } from "../transactions/transaction-table";
 import table from "../transactions/transactions.module.css";
 import { DestinationDialog, type DestinationDetails } from "./destination-dialog";
+import { WalletOverview } from "./wallet-overview";
 import styles from "./destination.module.css";
 
 const limit = 10;
 const tabs = [["wallet", "Wallets"], ["beneficiary", "Beneficiary"]] as const;
 const walletFilters = [["all", "All"], ["in", "Money in"], ["out", "Money out"]] as const;
+const historyFilters = [["all", "All"], ["allocated", "Allocated"], ["moved", "Moved"]] as const;
 const beneficiaryFilters = [["all", "All"], ["active", "Active"], ["paused", "Paused"]] as const;
 const currencyOf = (row: Record<string, unknown>) => {
   const value = text(row.currency);
@@ -39,15 +41,16 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
   const { token, data } = await requireUser();
   const query = await searchParams;
   const beneficiary = query.tab === "beneficiary";
-  const filterOptions = beneficiary ? beneficiaryFilters : walletFilters;
+  const selected = safeId(query.id);
+  const expandedWallet = !beneficiary && query.mode === "wallet" ? selected : undefined;
+  const filterOptions = beneficiary ? beneficiaryFilters : expandedWallet ? historyFilters : walletFilters;
   const filter = filterOptions.find(([key]) => key === query.filter)?.[0] ?? "all";
   const search = text(query.search)?.trim().slice(0, 100);
   const requestedPage = Number(query.page);
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const selected = safeId(query.id);
   const mode = beneficiary
     ? query.mode === "add" ? "add" : selected && (query.mode === "view" || query.mode === "edit" || query.mode === "remove") ? query.mode : undefined
-    : selected && query.mode === "wallet" ? "wallet" : undefined;
+    : undefined;
   const get = async (path: string, params?: object) => {
     try {
       const response = await backend.get<unknown>(`/api/v1/${path}`, { headers: bearer(token), params });
@@ -58,12 +61,13 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
     }
   };
   const [walletsResponse, listResponse, categoryResponse, bankResponse, selectedResponse, profile, notifications, account] = await Promise.all([
-    beneficiary ? null : get("wallets"),
+    beneficiary || expandedWallet ? null : get("wallets"),
     beneficiary ? get("beneficiaries", { page, limit, status: filter, search })
-      : get("transactions", { page, limit, type: "wallet", direction: filter, search }),
+      : expandedWallet ? get(`wallets/${expandedWallet}/transactions`, { page, limit, filter, search })
+        : get("transactions", { page, limit, type: "wallet", direction: filter, search }),
     !beneficiary || mode === "add" || mode === "edit" ? get("categories") : null,
     mode === "add" ? get("banks") : null,
-    selected && mode && mode !== "add" ? get(`${beneficiary ? "beneficiaries" : "wallets"}/${selected}`) : null,
+    expandedWallet ? get(`wallets/${expandedWallet}`) : selected && mode && mode !== "add" ? get(`beneficiaries/${selected}`) : null,
     get("users/me/profile"), get("notifications", { limit: 3 }), get("salary-account"),
   ]);
   const wallets = list(walletsResponse?.data, "wallets");
@@ -86,33 +90,32 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
   const firstName = text(user.firstName);
   const fullName = text(user.fullName) ?? ([firstName, text(user.lastName)].filter(Boolean).join(" ") || "Account");
   const alerts = list(notifications.data, "notifications");
+  const selectedPayload = record(unwrap(selectedResponse?.data));
+  const wallet = { ...selectedPayload, ...record(selectedPayload.wallet) };
+  const walletName = text(wallet.name) ?? "Wallet";
 
   function href(changes: Record<string, string | undefined> = {}) {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries({
-      tab: beneficiary ? "beneficiary" : undefined, filter: filter === "all" ? undefined : filter,
+      tab: beneficiary ? "beneficiary" : undefined, mode: expandedWallet ? "wallet" : undefined,
+      id: expandedWallet, filter: filter === "all" ? undefined : filter,
       search, page: page > 1 ? String(page) : undefined, ...changes,
     })) if (value) params.set(key, value);
     return params.size ? `/destination?${params}` : "/destination";
   }
 
   let details: DestinationDetails | undefined;
-  if (selected && selectedResponse?.data && !selectedResponse.failed) {
+  if (beneficiary && selected && selectedResponse?.data && !selectedResponse.failed) {
     const payload = record(unwrap(selectedResponse.data));
     const row = { ...payload, ...record(payload.wallet ?? payload.beneficiary) };
     const currency = currencyOf(row);
     details = {
-      id: selected, name: beneficiary ? beneficiaryName(row) : text(row.name) ?? "Wallet",
+      id: selected, name: beneficiaryName(row),
       categoryId: text(row.categoryId ?? record(row.category).id), narration: text(row.narration), status: text(row.status),
-      fields: beneficiary ? [
+      fields: [
         ["Bank Name", text(row.bankName ?? record(row.bank).name) ?? "—"], ["Account Number", masked(row)],
         ["Category", categoryOf(row) ?? "—"], ["Status", text(row.status) ?? "—"],
         ["Total Allocated", money(minorAmount(row.totalAllocated ?? row.totalAllocatedAmount), currency)],
-      ] : [
-        ["Available Balance", money(minorAmount(row.availableBalance ?? row.balance), currency)],
-        ["Target Amount", money(minorAmount(row.targetAmount), currency)], ["Category", categoryOf(row) ?? "—"],
-        ["Total Allocated", money(minorAmount(row.totalAllocated ?? row.totalAllocatedAmount), currency)],
-        ["Total Moved Back", money(minorAmount(row.totalMovedBack ?? row.totalMovedBackAmount), currency)],
       ],
     };
   }
@@ -141,10 +144,13 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
     </header>
     <main className={table.main}>
       <div className={table.overview}><div><h1>Destinations</h1>
-        <nav aria-label="Breadcrumb"><Link href="/dashboard">Dashboard</Link><span aria-hidden="true">/</span><span aria-current="page">Destinations</span></nav>
+        <nav aria-label="Breadcrumb"><Link href="/dashboard">Dashboard</Link><span aria-hidden="true">/</span>
+          {expandedWallet ? <><Link href="/destination">Destinations</Link><span aria-hidden="true">/</span><span aria-current="page">{walletName}</span></>
+            : <span aria-current="page">Destinations</span>}</nav>
       </div></div>
       <div className={table.surface}>
-        <div className={styles.toolbar}>
+        {expandedWallet ? <WalletOverview key={expandedWallet} id={expandedWallet} wallet={wallet} currency={currencyOf(wallet)}
+          unavailable={!selectedResponse?.data || selectedResponse.failed} categories={categories} /> : <div className={styles.toolbar}>
           <nav className={table.tabs} aria-label="Destination type">
             {tabs.map(([key, name]) => <Link key={key} href={key === "wallet" ? "/destination" : "/destination?tab=beneficiary"}
               aria-current={(beneficiary ? "beneficiary" : "wallet") === key ? "page" : undefined}>{name}</Link>)}
@@ -152,22 +158,23 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
           {beneficiary ? <Link className={`primary ${styles.add}`} href={href({ mode: "add" })} scroll={false} prefetch={false}>
             <Image src="/dashboard/VuesaxLinearAdd.svg" alt="" width={16} height={16} /> Add beneficiary
           </Link> : <CreateWalletButton compact />}
-        </div>
-        {!beneficiary && <div className={styles.walletGrid}>
+        </div>}
+        {!beneficiary && !expandedWallet && <div className={styles.walletGrid}>
           {wallets.length ? wallets.map((wallet, index) =>
             <WalletCard key={safeId(wallet.id) ?? index} wallet={wallet}
-              href={safeId(wallet.id) ? href({ mode: "wallet", id: safeId(wallet.id) }) : undefined} />)
+              href={safeId(wallet.id) ? href({ mode: "wallet", id: safeId(wallet.id), filter: undefined, search: undefined, page: undefined }) : undefined} />)
             : <p>{walletsResponse?.failed ? "Wallets are unavailable." : "You haven’t created any wallets yet."}</p>}
         </div>}
         <section className={table.panel} aria-labelledby="destination-list-title">
           <header className={table.panelHeader}>
-            <h2 id="destination-list-title">{beneficiary ? "All Beneficiaries" : "All Wallet Activity"}</h2>
+            <h2 id="destination-list-title">{beneficiary ? "All Beneficiaries" : expandedWallet ? "Wallet Transaction History" : "All Wallet Activity"}</h2>
             <div className={table.controls}>
               <form action="/destination" role="search" className={dash.search}>
                 <Image src="/dashboard/VuesaxLinearSearchNormal.svg" width={18} height={18} alt="" />
                 <input id="destination-search" name="search" aria-label={beneficiary ? "Search beneficiaries" : "Search wallet activity"}
                   placeholder="Search" defaultValue={search} maxLength={100} />
                 {beneficiary && <input type="hidden" name="tab" value="beneficiary" />}
+                {expandedWallet && <><input type="hidden" name="mode" value="wallet" /><input type="hidden" name="id" value={expandedWallet} /></>}
                 {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
                 <button type="submit" className="sr-only">Search</button>
               </form>
@@ -211,7 +218,7 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
           </footer>
         </section>
       </div>
-      {!beneficiary && <CreateWalletDialog categories={categories} />}
+      {!beneficiary && !expandedWallet && <CreateWalletDialog categories={categories} />}
       {mode && <DestinationDialog key={`${mode}:${selected ?? ""}`} mode={mode}
         details={details} categories={categories} banks={banks} returnTo={href()} />}
     </main>
