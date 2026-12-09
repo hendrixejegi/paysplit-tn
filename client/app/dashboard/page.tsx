@@ -7,6 +7,7 @@ import { amount, dateLabel, emptyCashBuckets, list, money, needsKyc, record, tex
 import { Balance } from "./balance";
 import { CreateWalletButton, CreateWalletDialog } from "./create-wallet";
 import { ProfileDialog } from "./profile-dialog";
+import { OnboardingDialog } from "./onboarding-dialog";
 import styles from "./dashboard.module.css";
 
 const filters = [["all", "All Transactions"], ["wallet", "Wallets"], ["beneficiary", "Beneficiaries"]] as const;
@@ -67,6 +68,9 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const accountActive = text(account.status) === "active" || Boolean(accountNumber);
   const accountCanCompleteKyc = needsKyc(summary.onboarding ?? data.onboarding ?? user.onboarding, account.status, api.kyc.data);
+  const kycStep = text(record(unwrap(api.kyc.data)).currentStep)?.toLowerCase();
+  const kycHref = kycStep === "identity" || kycStep === "identity_verification"
+    ? "/onboarding/kyc/identity" : "/onboarding/kyc";
   const notificationText = (row: Record<string, unknown>) => text(row.message ?? row.body ?? row.title);
 
   function filterLink(value: string) {
@@ -128,7 +132,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
             <p>Verify your account to unlock splitting and get a dedicated account number.</p>
           </div>
         </div>
-        <Link href="/onboarding/kyc" className="primary">Complete Onboarding <Image src="/auth/0-imgVuesaxLinearArrowRight1.svg" width={16} height={16} alt="" /></Link>
+        <OnboardingDialog kycHref={kycHref} />
       </section>}
       <div className={styles.overview}>
         <section className={styles.balance} aria-label="Salary account balance">

@@ -125,7 +125,7 @@
 .onboarding img { flex: none; }
 .onboarding h2 { color: #135785; font-weight: 600; }
 .onboarding p { margin-top: 3px; font-size: 14px; }
-.onboarding a { flex: none; gap: 8px; padding-inline: 20px; font-size: 14px; }
+.onboardingAction { flex: none; gap: 8px; padding-inline: 20px; font-size: 14px; }
 .emptyState { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 135px; text-align: center; padding: 16px; color: #171918; }
 .emptyState strong { font-size: 20px; font-weight: 500; }
 .emptyState p { max-width: 250px; line-height: 1.35; }
@@ -171,7 +171,7 @@
   .activityHeader { padding-inline: 4px; }
   .accountDetails dl { left: 0; }
   .onboarding { align-items: flex-start; flex-direction: column; margin: 16px; padding: 14px; }
-  .onboarding a { min-height: 44px; margin-left: 64px; }
+  .onboardingAction { min-height: 44px; margin-left: 64px; }
   .axis { font-size: 10px; }
   .tableWrap td[colspan] { position: sticky; left: 0; }
   .tableWrap .emptyState { justify-items: start; text-align: left; }

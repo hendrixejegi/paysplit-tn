@@ -1,0 +1,34 @@
+.dialog {
+  inset: 38px 38px auto auto;
+  margin: 0;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 54px);
+  padding: 8px;
+  border: 1px solid #e4e4e4;
+  border-radius: 24px;
+  background: #f9f9f9;
+}
+.dialog::backdrop { background: rgb(0 0 0 / 40%); backdrop-filter: blur(4px); }
+.header { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 8px 20px; }
+.header h2 { font-size: 18px; font-weight: 600; }
+.close { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; }
+.close:hover { background: #eef1f4; }
+.body { border: 1px solid #e4e4e4; border-radius: 20px; background: white; }
+.progress { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; border-bottom: 1px solid #e4e4e4; }
+.progress strong { display: block; font-size: 44px; line-height: 1.15; font-weight: 600; }
+.progress p { margin-top: 8px; color: #475467; }
+.ring { display: grid; place-items: center; flex: none; width: min(118px, 30vw); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#2da4ef 33.333%, #e4e4e4 0); }
+.ring span { display: grid; place-items: center; width: calc(100% - 14px); aspect-ratio: 1; border-radius: 50%; background: white; font-weight: 600; }
+.steps { display: grid; gap: 20px; padding: 20px; }
+.steps li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 84px; border: 1px solid #e4e4e4; border-radius: 14px; padding: 14px; }
+.steps li[aria-current] { border-color: #8ccfff; background: #f4faff; }
+.steps h3 { font-weight: 600; margin-bottom: 4px; }
+.steps p { font-size: 14px; color: #475467; }
+.done, .pending, .start { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 30px; border-radius: 8px; padding: 4px 10px; font-size: 13px; }
+.done { color: #196840; background: #eaf5ee; }
+.pending { color: #475467; background: #eef1f4; }
+@media (max-width: 520px) {
+  .dialog { top: 16px; right: 16px; max-height: calc(100dvh - 32px); }
+  .steps { gap: 12px; padding: 12px; }
+  .progress { padding: 16px; }
+}
