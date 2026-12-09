@@ -14,7 +14,7 @@ export function KycShell({ firstName, step, headingId, children }: {
       </Link>
       <nav className={styles.navigation} aria-label="Main navigation">
         <Link href="/dashboard">Dashboard</Link>
-        <span>Transactions</span><span>My Wallet</span><span>Split Rules</span>
+        <Link href="/transactions">Transactions</Link><span>My Wallet</span><span>Split Rules</span>
       </nav>
       <div className={styles.utilities}>
         <span className={styles.utilityIcon}><Image src="/kyc/imgVuesaxLinearNotification.svg" width={20} height={20} alt="" /></span>

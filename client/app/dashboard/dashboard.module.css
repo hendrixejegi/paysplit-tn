@@ -3,7 +3,7 @@
 .brand, .utilities, .profile, .nav, .iconControl { display: flex; align-items: center; }
 .brand { gap: 9px; font-size: 16px; font-weight: 500; justify-self: start; }
 .nav > * { padding: 21px 12px 17px; border-bottom: 4px solid transparent; white-space: nowrap; }
-.nav a { font-weight: 600; border-bottom-color: var(--blue); }
+.nav a[aria-current="page"] { font-weight: 600; border-bottom-color: var(--blue); }
 .utilities { justify-content: flex-end; gap: 12px; }
 .iconControl, .profile { height: 40px; border: 1px solid var(--border); border-radius: 12px; }
 .iconControl { width: 40px; justify-content: center; position: relative; }
@@ -147,7 +147,9 @@
 }
 @media (max-width: 800px) {
   .topbar { grid-template-columns: 1fr auto; padding-inline: 16px; }
-  .nav { display: none; }
+  .nav { grid-row: 2; grid-column: 1 / -1; overflow-x: auto; }
+  .nav > span { display: none; }
+  .nav > a { padding-block: 8px 6px; }
   .hero { grid-template-columns: 1fr 1fr; min-height: auto; padding-inline: 20px; }
   .banner { grid-column: 1 / -1; grid-row: 2; justify-self: start; min-height: 145px; margin-bottom: 0; }
   .banner > p { margin-top: 18px; }

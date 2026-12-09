@@ -1,12 +1,14 @@
 import axios from "axios";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
+import { transactionFilters } from "@/lib/transaction-filters";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const { token } = await requireUser();
   try {
     const { data } = await backend.get<ArrayBuffer>("/api/v1/transactions/export", {
       headers: bearer(token), responseType: "arraybuffer",
+      params: transactionFilters(key => request.nextUrl.searchParams.get(key)),
     });
     return new NextResponse(new Uint8Array(data), {
       headers: {

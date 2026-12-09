@@ -59,7 +59,7 @@ async function ProfileContent() {
     <header className={dashboard.topbar}>
       <Link href="/dashboard" className={dashboard.brand}><Image src="/auth/0-imgVuesaxBoldForbidden.svg" width={30} height={30} alt="" /> Paysplit</Link>
       <nav className={dashboard.nav} aria-label="Main navigation">
-        <Link href="/dashboard">Dashboard</Link><span>Transactions</span><span>Destination</span><span>Split Rules</span>
+        <Link href="/dashboard">Dashboard</Link><Link href="/transactions">Transactions</Link><span>Destination</span><span>Split Rules</span>
       </nav>
       <div className={dashboard.utilities}>
         <Link href="/dashboard#activity-search" aria-label="Search activity" className={dashboard.iconControl}><Image src="/kyc/imgSearch.svg" width={20} height={20} alt="" /></Link>
