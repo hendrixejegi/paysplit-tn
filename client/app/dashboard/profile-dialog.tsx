@@ -1,13 +1,16 @@
 "use client";
 
 import Image from "next/image";
+import { ProfileAvatar } from "../profile/profile-avatar";
+import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutFromDashboard } from "./logout-action";
 import dashboard from "./dashboard.module.css";
 import styles from "./profile-dialog.module.css";
 
-export function ProfileDialog({ firstName, fullName, tier, accountNumber, accountName, bankName }: {
+export function ProfileDialog({ firstName, fullName, tier, accountNumber, accountName, bankName, photo }: {
+  photo?: string;
   firstName?: string; fullName: string; tier?: string;
   accountNumber?: string; accountName?: string; bankName?: string;
 }) {
@@ -58,7 +61,7 @@ export function ProfileDialog({ firstName, fullName, tier, accountNumber, accoun
   return <>
     <button ref={trigger} type="button" className={dashboard.profile} aria-haspopup="dialog"
       aria-label={firstName ? `Open profile for ${firstName}` : "Open profile"} onClick={() => dialog.current?.showModal()}>
-      <Image src="/kyc/imgAvatar.png" width={23} height={23} alt="" /> {firstName ?? "Account"}
+      <ProfileAvatar url={photo} size={23} /> {firstName ?? "Account"}
     </button>
     <dialog ref={dialog} className={`auth-dialog ${styles.modal}`} aria-labelledby="dashboard-profile-title"
       aria-describedby={confirming ? "dashboard-signout-description" : undefined}
@@ -84,7 +87,7 @@ export function ProfileDialog({ firstName, fullName, tier, accountNumber, accoun
         </div>
       </> : <>
         <header className={styles.profileHeader}>
-          <Image className={styles.avatar} src="/dashboard/profile-Avatar.png" width={45} height={45} alt="" />
+          <ProfileAvatar className={styles.avatar} url={photo} size={45} />
           <div className={styles.identity}>
             <h2 id="dashboard-profile-title">{fullName}</h2>
             {tier && <p>{tier}</p>}
@@ -111,7 +114,7 @@ export function ProfileDialog({ firstName, fullName, tier, accountNumber, accoun
         <Divider />
         <div className={styles.actions}>
           <button ref={logOutButton} type="button" className={styles.secondary} onClick={() => setConfirming(true)}>Log Out</button>
-          <button type="button" className="primary" disabled title="The profile screen is not available yet">View Profile</button>
+          <Link href="/profile" className="primary" onClick={() => dialog.current?.close()}>View Profile</Link>
         </div>
       </>}
     </dialog>

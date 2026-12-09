@@ -35,6 +35,8 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const currencyCode = text(summary.currency ?? account.currency);
   const currency = currencyCode && /^[A-Z]{3}$/.test(currencyCode) ? currencyCode : "NGN";
   const user = record(data.user ?? data);
+  const profile = record(unwrap(api.profile.data));
+  const photo = text(({ ...user, ...profile, ...record(profile.user) }).profileImageUrl);
   const name = text(user.firstName);
   const fullName = text(user.fullName) ?? [name, text(user.lastName)].filter(Boolean).join(" ");
   const bankName = text(account.bankName ?? fundingAccount.bankName);
@@ -100,7 +102,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
               : <p>{api.notifications.unavailable ? "Notifications are unavailable." : "No notifications yet."}</p>}
           </div>
         </div>
-        <ProfileDialog firstName={name} fullName={fullName || accountName || "Account"} tier={tier}
+        <ProfileDialog firstName={name} fullName={fullName || accountName || "Account"} tier={tier} photo={photo}
           accountNumber={accountNumber} accountName={accountName} bankName={bankName} />
       </div>
     </header>
