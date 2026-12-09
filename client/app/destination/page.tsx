@@ -131,7 +131,7 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
     <header className={dash.topbar}>
       <Link href="/dashboard" className={dash.brand}><Image src="/auth/0-imgVuesaxBoldForbidden.svg" width={30} height={30} alt="" /> Paysplit</Link>
       <nav className={dash.nav} aria-label="Main navigation">
-        <Link href="/dashboard">Dashboard</Link><Link href="/transactions">Transactions</Link><Link href="/destination" aria-current="page">Destination</Link><span>Split Rules</span>
+        <Link href="/dashboard">Dashboard</Link><Link href="/transactions">Transactions</Link><Link href="/destination" aria-current="page">Destination</Link><Link href="/split-rules">Split Rules</Link>
       </nav>
       <div className={dash.utilities}>
         {!expandedBeneficiary && <a className={dash.iconControl} href="#destination-search" aria-label="Go to search"><Image src="/kyc/imgSearch.svg" width={20} height={20} alt="" /></a>}

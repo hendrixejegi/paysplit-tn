@@ -83,7 +83,7 @@ async function Transactions({ searchParams }: Pick<PageProps<"/transactions">, "
     <header className={dash.topbar}>
       <Link href="/dashboard" className={dash.brand}><Image src="/auth/0-imgVuesaxBoldForbidden.svg" width={30} height={30} alt="" /> Paysplit</Link>
       <nav className={dash.nav} aria-label="Main navigation">
-        <Link href="/dashboard">Dashboard</Link><Link href="/transactions" aria-current="page">Transactions</Link><Link href="/destination">Destination</Link><span>Split Rules</span>
+        <Link href="/dashboard">Dashboard</Link><Link href="/transactions" aria-current="page">Transactions</Link><Link href="/destination">Destination</Link><Link href="/split-rules">Split Rules</Link>
       </nav>
       <div className={dash.utilities}>
         <a className={dash.iconControl} href="#transaction-search" aria-label="Search transactions"><Image src="/kyc/imgSearch.svg" width={20} height={20} alt="" /></a>
