@@ -7,28 +7,31 @@
   border: 1px solid #e4e4e4;
   border-radius: 24px;
   background: #f9f9f9;
+  color: #171918;
 }
 .dialog::backdrop { background: rgb(0 0 0 / 40%); backdrop-filter: blur(4px); }
-.header { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 8px 20px; }
-.header h2 { font-size: 18px; font-weight: 600; }
-.close { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; }
-.close:hover { background: #eef1f4; }
+.header { min-height: 34px; margin-bottom: 16px; padding: 8px 20px 0; }
+.dialog .header h2 { color: #171918; font-size: 18px; font-weight: 400; line-height: 22px; }
 .body { border: 1px solid #e4e4e4; border-radius: 20px; background: white; }
-.progress { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; border-bottom: 1px solid #e4e4e4; }
-.progress strong { display: block; font-size: 44px; line-height: 1.15; font-weight: 600; }
-.progress p { margin-top: 8px; color: #475467; }
-.ring { display: grid; place-items: center; flex: none; width: min(118px, 30vw); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#2da4ef 33.333%, #e4e4e4 0); }
-.ring span { display: grid; place-items: center; width: calc(100% - 14px); aspect-ratio: 1; border-radius: 50%; background: white; font-weight: 600; }
-.steps { display: grid; gap: 20px; padding: 20px; }
-.steps li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 84px; border: 1px solid #e4e4e4; border-radius: 14px; padding: 14px; }
-.steps li[aria-current] { border-color: #8ccfff; background: #f4faff; }
-.steps h3 { font-weight: 600; margin-bottom: 4px; }
-.steps p { font-size: 14px; color: #475467; }
-.done, .pending, .start { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 30px; border-radius: 8px; padding: 4px 10px; font-size: 13px; }
-.done { color: #196840; background: #eaf5ee; }
-.pending { color: #475467; background: #eef1f4; }
+.progress { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 19px; border-bottom: 1px solid #e4e4e4; }
+.progress > div:first-child { max-width: 210px; }
+.progress h3 { font-size: 24px; font-weight: 600; line-height: 29px; }
+.progress p { margin-top: 12px; color: #171918; font-size: 13px; line-height: 15px; }
+.ring { display: grid; place-items: center; flex: none; width: min(118px, 30vw); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#2da4ef 27%, #edf8ff 0); }
+.ring span { display: grid; place-items: center; width: 58%; aspect-ratio: 1; border-radius: 50%; background: white; font-size: 18px; font-weight: 500; }
+.steps { display: grid; gap: 20px; padding: 20px 19px; }
+.steps li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 84px; border: 1px solid #e4e4e4; border-radius: 20px; padding: 15px; }
+.steps li:last-child { min-height: 108px; }
+.steps h3 { font-size: 18px; font-weight: 500; line-height: 22px; margin-bottom: 6px; }
+.steps p { max-width: 243px; font-size: 14px; line-height: 22px; color: #62676b; }
+.steps li:last-child p { max-width: 217px; }
+.done, .start { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 29px; border-radius: 8px; padding: 4px 10px; font-size: 14px; }
+.done { color: #585f65; background: #eef0f3; border-radius: 24px; padding-inline: 12px; min-height: 32px; }
+.done > span { display: grid; place-items: center; border-radius: 50%; width: 16px; height: 16px; color: white; background: #14843a; font-size: 11px; }
+.start { background: #2da4ef; color: #091b2b; }
+.start:disabled { cursor: default; }
 @media (max-width: 520px) {
   .dialog { top: 16px; right: 16px; max-height: calc(100dvh - 32px); }
   .steps { gap: 12px; padding: 12px; }
-  .progress { padding: 16px; }
+  .progress { padding: 14px; }
 }
