@@ -80,8 +80,16 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const accountActive = text(account.status) === "active" || Boolean(accountNumber);
   const accountCanCompleteKyc = needsKyc(summary.onboarding ?? data.onboarding ?? user.onboarding, account.status, api.kyc.data);
   const kycStep = text(record(unwrap(api.kyc.data)).currentStep)?.toLowerCase();
-  const kycHref = kycStep === "identity" || kycStep === "identity_verification"
-    ? "/onboarding/kyc/identity" : "/onboarding/kyc";
+  const kycHref = kycStep === "liveness" || kycStep === "biometrics_liveness" ? "/onboarding/kyc/liveness"
+    : kycStep === "identity" || kycStep === "identity_verification" ? "/onboarding/kyc/identity" : "/onboarding/kyc";
+  const setupPayload = record(unwrap(api.setup.data));
+  const setup = record(setupPayload.onboarding ?? (api.setup.unavailable ? summary.onboarding : setupPayload));
+  const progress = record(setup.progress);
+  const checklist = record(setup.setupChecklist);
+  const percent = amount(progress.percent);
+  const onboardingComplete = !accountCanCompleteKyc &&
+    (percent === 100 || progress.setupCompleted === true || checklist.completed === true || checklist.isComplete === true);
+  const autoOpenSetup = !accountCanCompleteKyc && !onboardingComplete && query.setup === "checklist";
   const notificationText = (row: Record<string, unknown>) => text(row.message ?? row.body ?? row.title);
 
   function filterLink(value: string) {
@@ -135,15 +143,17 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
           <CreateWalletButton />
         </div>
       </section>
-      {accountCanCompleteKyc && <section className={styles.onboarding} aria-labelledby="dashboard-onboarding">
+      {!onboardingComplete && <section className={styles.onboarding} aria-labelledby="dashboard-onboarding">
         <div>
           <Image src="/kyc/img7Xm692033068119C1.png" width={52} height={52} alt="" />
           <div>
             <h2 id="dashboard-onboarding">Complete Onboarding</h2>
-            <p>Verify your account to unlock splitting and get a dedicated account number.</p>
+            <p>{accountCanCompleteKyc ? "Verify your account to unlock splitting and get a dedicated account number."
+              : "Complete your setup checklist to start splitting your salary."}</p>
           </div>
         </div>
-        <OnboardingDialog kycHref={kycHref} />
+        <OnboardingDialog key={String(autoOpenSetup)} kycHref={kycHref} needsKyc={accountCanCompleteKyc}
+          currency={currency} autoOpenSetup={autoOpenSetup} percent={percent ?? (accountCanCompleteKyc ? 34 : 67)} />
       </section>}
       <div className={styles.overview}>
         <section className={styles.balance} aria-label="Salary account balance">

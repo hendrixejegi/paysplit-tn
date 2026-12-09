@@ -22,8 +22,8 @@
 .hero { position: relative; isolation: isolate; overflow: clip; min-height: 341px; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 16px; padding: 24px 36px 20px; color: white; background: radial-gradient(ellipse at 68% 115%, #33a7f548, transparent 62%), radial-gradient(ellipse at 13% 115%, #33a7f54f, transparent 57%), linear-gradient(90deg, black, #121212); }
 .hero h1 { font-family: var(--font-arimo), Arial, sans-serif; font-size: clamp(29px, 3vw, 40px); line-height: 1.15; }
 .hero > div:first-child p { margin-top: 8px; color: #d7dce2; }
-.heroActions { display: flex; gap: 12px; justify-content: flex-end; }
-.heroActions > * { min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 8px; padding-inline: 18px; border-radius: 12px; font-size: 14px; white-space: nowrap; }
+.heroActions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+.heroActions > :is(a, button) { min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 8px; padding-inline: 18px; border-radius: 12px; font-size: 14px; white-space: nowrap; }
 .heroActions > a { border: 1px solid #75828c; }
 .heroActions > a:hover { background: #ffffff19; }
 .banner { position: relative; z-index: 1; align-self: end; justify-self: center; width: min(100%, 329px); min-height: 243px; margin-bottom: -20px; padding: 18px 20px 34px; border-radius: 22px 22px 0 0; background: linear-gradient(128deg, #000, #0d293a 56%, #000); box-shadow: 30px 25px 0 -12px #163a5080, 62px 52px 0 -24px #18354855; }

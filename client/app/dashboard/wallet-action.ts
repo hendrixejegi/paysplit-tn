@@ -9,12 +9,15 @@ const wallet = z.object({
   name: z.string().trim().min(1).max(60),
   categoryId: z.uuid(),
   accentColor: z.enum(["blue", "green", "orange", "purple", "red", "yellow", "teal", "pink"]),
+  targetAmount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
 });
 
 export async function createDashboardWallet(formData: FormData) {
   const { token } = await requireUser();
+  const target = formData.get("targetAmount");
   const input = wallet.safeParse({
     name: formData.get("name"), categoryId: formData.get("categoryId"), accentColor: formData.get("accentColor"),
+    targetAmount: target === null ? undefined : Number(target),
   });
   if (!input.success) return { error: "Enter a wallet name and choose a category and colour." };
   try {

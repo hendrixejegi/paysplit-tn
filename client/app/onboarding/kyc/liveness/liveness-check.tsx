@@ -1,7 +1,6 @@
 "use client";
 
 import axios from "axios";
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import shell from "../profile-basics.module.css";
@@ -100,17 +99,23 @@ export function LivenessCheck() {
       {state !== "approved" && <p className={styles.disclosure}>Taking a shot sends your selfie to PaySplit for verification.</p>}
       {error && <p className={shell.feedback} role="alert">{error}</p>}
     </div>
-    {state === "approved" ? <Link className="primary" href="/dashboard">Continue to Dashboard</Link> :
+    {state === "approved" ? <Link className="primary" href="/dashboard?setup=checklist">Continue to Setup Checklist</Link> :
       <button className="primary" type="button" disabled={busy}
         onClick={state === "idle" ? startCamera : takeShot}>
         {state === "idle" ? "Enable camera" : state === "starting" ? "Opening camera…" :
           state === "checking" ? "Verifying…" : "Take shot"}
       </button>}
     <dialog ref={approval} className={`auth-dialog ${styles.approval}`} aria-labelledby="approval-title">
-      <Image src="/kyc/imgVuesaxBoldTickCircle.svg" width={80} height={80} alt="" />
-      <h2 id="approval-title">Identity Approved</h2>
-      <p>Your identity has been verified.</p>
-      <Link className="primary" href="/dashboard" onClick={() => approval.current?.close()}>Continue to Dashboard</Link>
+      <div className={styles.approvalBody}>
+        <div className={styles.approvalBadge} aria-hidden="true"><span /></div>
+        <h2 id="approval-title">Identity Approved</h2>
+        <p>Your identity and liveness check have been authenticated by the provider.</p>
+      </div>
+      <div className={styles.approvalActions}>
+        <Link className="primary" href="/dashboard?setup=checklist" onClick={() => approval.current?.close()}>
+          Continue to Setup Checklist
+        </Link>
+      </div>
     </dialog>
   </div>;
 }

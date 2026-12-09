@@ -17,7 +17,7 @@
 .progress > div:first-child { max-width: 210px; }
 .progress h3 { font-size: 24px; font-weight: 600; line-height: 29px; }
 .progress p { margin-top: 12px; color: #171918; font-size: 13px; line-height: 15px; }
-.ring { display: grid; place-items: center; flex: none; width: min(118px, 30vw); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#2da4ef 27%, #edf8ff 0); }
+.ring { display: grid; place-items: center; flex: none; width: min(118px, 30vw); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(#2da4ef var(--progress), #edf8ff 0); }
 .ring span { display: grid; place-items: center; width: 58%; aspect-ratio: 1; border-radius: 50%; background: white; font-size: 18px; font-weight: 500; }
 .steps { display: grid; gap: 20px; padding: 20px 19px; }
 .steps li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 84px; border: 1px solid #e4e4e4; border-radius: 20px; padding: 15px; }

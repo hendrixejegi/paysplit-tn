@@ -13,11 +13,11 @@ export async function getDashboardData(token: string, filters: { search?: string
       return { data: null, unavailable: true };
     }
   };
-  const [summary, cashFlow, transactions, wallets, notifications, account, categories, kyc, profile] = await Promise.all([
+  const [summary, cashFlow, transactions, wallets, notifications, account, categories, kyc, profile, setup] = await Promise.all([
     get("dashboard/summary"), get("dashboard/cash-flow", { from: filters.from, to: filters.to }),
     get("transactions", { limit: 5, search: filters.search, type: filters.type, from: filters.from, to: filters.to }),
     get("wallets"), get("notifications", { limit: 3 }), get("salary-account"), get("categories"), get("kyc/status"),
-    get("users/me/profile"),
+    get("users/me/profile"), get("setup/progress"),
   ]);
-  return { summary, cashFlow, transactions, wallets, notifications, account, categories, kyc, profile };
+  return { summary, cashFlow, transactions, wallets, notifications, account, categories, kyc, profile, setup };
 }

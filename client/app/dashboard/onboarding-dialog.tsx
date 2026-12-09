@@ -2,13 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState, type CSSProperties } from "react";
+import { SetupChecklist } from "./setup-checklist";
 import styles from "./dashboard.module.css";
 import panel from "./onboarding-dialog.module.css";
 
-export function OnboardingDialog({ kycHref }: { kycHref: string }) {
+export function OnboardingDialog({ kycHref, needsKyc, currency, autoOpenSetup, percent }: {
+  kycHref: string; needsKyc: boolean; currency: string; autoOpenSetup: boolean; percent: number;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const [setupOpen, setSetupOpen] = useState(autoOpenSetup);
+  const progress = Math.max(0, Math.min(100, percent));
 
   return <>
     <button ref={trigger} type="button" className={`primary ${styles.onboardingAction}`}
@@ -28,25 +33,42 @@ export function OnboardingDialog({ kycHref }: { kycHref: string }) {
       </header>
       <div className={panel.body}>
         <div className={panel.progress}>
-          <div><h3>Complete your account setup</h3><p>Verify your account to upgrade to Tier 2. Unlock splitting and get a dedicated account number</p></div>
-          <div className={panel.ring} role="img" aria-label="34 percent complete"><span>34%</span></div>
+          <div><h3>Complete your account setup</h3><p>{needsKyc
+            ? "Verify your account to upgrade to Tier 2 and get a dedicated account number."
+            : "Add your salary source and configure how PaySplit splits your salary."}</p></div>
+          <div className={panel.ring} style={{ "--progress": `${progress}%` } as CSSProperties}
+            role="img" aria-label={`${progress} percent complete`}><span>{progress}%</span></div>
         </div>
         <ol className={panel.steps}>
           <li>
             <div><h3>Signup Account</h3><p>Create your Paysplit account</p></div>
             <span className={panel.done}><span aria-hidden="true">✓</span> Done</span>
           </li>
-          <li aria-current="step">
+          <li aria-current={needsKyc ? "step" : undefined}>
             <div><h3>Complete KYC</h3><p>Verify using a government-issued ID</p></div>
-            <Link href={kycHref} className={panel.start} aria-label="Start KYC">Start</Link>
+            {needsKyc ? <Link href={kycHref} className={panel.start} aria-label="Start KYC"
+              onClick={() => dialog.current?.close()}>Start</Link>
+              : <span className={panel.done}><span aria-hidden="true">✓</span> Done</span>}
           </li>
-          <li>
+          <li aria-current={needsKyc ? undefined : "step"}>
             <div><h3>Setup Checklist</h3><p>Add salary source and set your first rule.</p></div>
             <button type="button" className={panel.start} aria-label="Start Setup Checklist"
-              disabled title="Setup Checklist is not available yet">Start</button>
+              disabled={needsKyc} onClick={() => {
+                dialog.current?.close();
+                setSetupOpen(true);
+              }}>Start</button>
           </li>
         </ol>
       </div>
     </dialog>
+    {setupOpen && <SetupChecklist currency={currency} onClose={() => {
+      setSetupOpen(false);
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("setup") === "checklist") {
+        url.searchParams.delete("setup");
+        window.history.replaceState(null, "", url);
+      }
+      trigger.current?.focus();
+    }} />}
   </>;
 }
