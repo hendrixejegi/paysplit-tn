@@ -55,8 +55,8 @@ export function PersonalDetails({ details, email, namesLocked }: {
 
   return <section aria-labelledby="personal-title">
     <h2 id="personal-title">Personal details</h2>
-    <form className={styles.card} onSubmit={submit} aria-busy={pending}>
-      <div className={styles.fields}>
+    <form onSubmit={submit} aria-busy={pending}>
+      <div className={`${styles.card} ${styles.fields}`}>
         {field("firstName", "First name", "given-name")}
         {field("lastName", "Last name", "family-name")}
         <label>Email address<input type="email" autoComplete="email" value={email} readOnly /></label>
@@ -64,7 +64,7 @@ export function PersonalDetails({ details, email, namesLocked }: {
       </div>
       {namesLocked && <p className={styles.muted}>Names are locked after KYC approval.</p>}
       {notice && <p role={notice.success ? "status" : "alert"} className={notice.success ? styles.success : styles.error}>{notice.message}</p>}
-      <div className={styles.actions}>
+      <div className={`${styles.actions} ${styles.panelActions}`}>
         {!namesLocked && <Link href="/onboarding/kyc">Continue to KYC</Link>}
         <button type="submit" className="primary" disabled={!dirty || pending}>{pending ? "Saving…" : "Save changes"}</button>
       </div>

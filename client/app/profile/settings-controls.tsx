@@ -98,7 +98,7 @@ export function PhotoControls({ hasPhoto }: { hasPhoto: boolean }) {
   </div>;
 }
 
-const channelLabels = { push: "Push", sms: "SMS", email: "Email" };
+const channelLabels = { push: "Push Notifications", sms: "SMS Alerts", email: "Email Notifications" };
 const eventLabels = {
   salaryReceived: "Salary received", splitCompleted: "Split completed",
   transferUpdates: "Transfer updates", accountUpdates: "Account updates",
@@ -128,7 +128,6 @@ export function NotificationControls({ initial }: { initial: NotificationSetting
   </div>;
 
   return <div className={styles.card}>
-    <p className={styles.muted}>PaySplit currently delivers email notifications. Push and SMS preferences are saved for future delivery.</p>
     <div className={styles.channels} role="group" aria-label="Notification channel">
       {notificationChannels.map(key => <button type="button" key={key} aria-pressed={key === channel} onClick={() => setChannel(key)}>{channelLabels[key]}</button>)}
     </div>
@@ -141,6 +140,7 @@ export function NotificationControls({ initial }: { initial: NotificationSetting
           setError("");
         }} />
     </label>)}
+    <p className={styles.muted}>PaySplit currently delivers email notifications. Push and SMS preferences are saved for future delivery.</p>
     {error && <p className={styles.error} role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
     <div className={styles.actions}>

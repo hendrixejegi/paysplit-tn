@@ -112,8 +112,11 @@ async function ProfileContent() {
           <section aria-labelledby="income-title"><h2 id="income-title">Salary Income Source</h2>
             <div className={`${styles.card} ${styles.fields}`}>
               <label className={styles.full}>Employer<input value={text(income.employer ?? income.employerName) ?? ""} placeholder="—" readOnly /></label>
-              <label>Monthly Salary Amount<input value={money(amount(income.monthlyAmountKobo ?? income.monthlySalaryAmountKobo) !== undefined
-                ? (amount(income.monthlyAmountKobo ?? income.monthlySalaryAmountKobo) ?? 0) / 100 : undefined, currency)} readOnly /></label>
+              <label>Monthly Salary Amount<span className={styles.inputGroup}>
+                <span aria-hidden="true">{currency}</span>
+                <input value={money(amount(income.monthlyAmountKobo ?? income.monthlySalaryAmountKobo) !== undefined
+                  ? (amount(income.monthlyAmountKobo ?? income.monthlySalaryAmountKobo) ?? 0) / 100 : undefined, currency)} readOnly />
+              </span></label>
               <label>Expected Payday Day of Month<input value={amount(income.paydayDayOfMonth ?? income.payday) ?? ""} placeholder="—" readOnly /></label>
             </div>
           </section>
