@@ -32,6 +32,11 @@ export function money(value: number | undefined, currency: string) {
   }).format(value);
 }
 
+export function minorAmount(value: unknown) {
+  const minor = amount(value);
+  return minor === undefined ? undefined : minor / 100;
+}
+
 export function dateLabel(value: unknown, options?: Intl.DateTimeFormatOptions) {
   const input = text(value);
   if (!input) return "—";
@@ -47,7 +52,7 @@ export function emptyCashBuckets(now: Date, from?: string, to?: string) {
   }).formatToParts(now);
   const localPart = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value);
   const today = Date.UTC(localPart("year"), localPart("month") - 1, localPart("day"));
-  const start = from ? Date.parse(from) : Date.UTC(localPart("year"), localPart("month") - 9, 1);
+  const start = from ? Date.parse(from) : Date.UTC(localPart("year"), localPart("month") - 8, 1);
   const end = to ? Date.parse(to) : today;
   const day = 86_400_000;
   if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) return [];
@@ -69,11 +74,11 @@ export function emptyCashBuckets(now: Date, from?: string, to?: string) {
 }
 
 export function needsKyc(onboarding: unknown, accountStatus: unknown, progress: unknown) {
-  const { kycCompleted, kycStatus } = record(onboarding);
+  const { kycCompleted, kycStatus, progress: onboardingProgress } = record(onboarding);
   const { currentStep, status: progressStatus } = record(unwrap(progress));
   const status = text(progressStatus ?? kycStatus)?.toLowerCase();
   const step = text(currentStep)?.toLowerCase();
-  if (kycCompleted === true || status === "approved" || status === "verified") return false;
+  if (kycCompleted === true || record(onboardingProgress).kycCompleted === true || status === "approved" || status === "verified") return false;
   if (status === "pending_review" || status === "under_review") return false;
   return kycCompleted === false || ["not_started", "in_progress", "incomplete", "rejected"].includes(status ?? "")
     || ["profile", "profile_basics", "identity", "identity_verification", "liveness", "biometrics_liveness"].includes(step ?? "")

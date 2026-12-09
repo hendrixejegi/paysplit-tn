@@ -15,7 +15,7 @@ export async function getDashboardData(token: string, filters: { search?: string
   };
   const [summary, cashFlow, transactions, wallets, notifications, account, categories, kyc, profile] = await Promise.all([
     get("dashboard/summary"), get("dashboard/cash-flow", { from: filters.from, to: filters.to }),
-    get("transactions", { limit: 5, search: filters.search, type: filters.type }),
+    get("transactions", { limit: 5, search: filters.search, type: filters.type, from: filters.from, to: filters.to }),
     get("wallets"), get("notifications", { limit: 3 }), get("salary-account"), get("categories"), get("kyc/status"),
     get("users/me/profile"),
   ]);

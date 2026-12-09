@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { requireUser } from "@/lib/auth-server";
 import { getDashboardData } from "@/lib/dashboard-server";
-import { amount, dateLabel, emptyCashBuckets, list, money, needsKyc, record, text, unwrap } from "@/lib/dashboard";
+import { amount, dateLabel, emptyCashBuckets, list, minorAmount, money, needsKyc, record, text, unwrap } from "@/lib/dashboard";
 import { Balance } from "./balance";
 import { CreateWalletButton, CreateWalletDialog } from "./create-wallet";
 import { ProfileDialog } from "./profile-dialog";
@@ -28,7 +28,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const to = readDate(query.to);
   const api = await getDashboardData(token, { search, type, from, to });
   const summary = record(unwrap(api.summary.data));
-  const account = record(unwrap(api.account.data));
+  const account = { ...record(summary.salaryAccount), ...record(unwrap(api.account.data)) };
   const fundingAccount = record(account.fundingAccount ?? account.virtualAccount);
   const accountNumber = text(account.accountNumber ?? fundingAccount.accountNumber);
   const accountName = text(account.accountName ?? fundingAccount.accountName);
@@ -42,12 +42,19 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const bankName = text(account.bankName ?? fundingAccount.bankName);
   const tierNumber = amount(user.tier ?? account.tier);
   const tier = tierNumber !== undefined ? `Tier ${tierNumber}` : text(user.tier ?? account.tier);
-  const balance = amount(summary.balance ?? summary.salaryAccountBalance ?? account.balance);
+  const balance = minorAmount(account.balance ?? summary.balance ?? summary.salaryAccountBalance);
   const allocation = record(summary.splitAllocation);
-  const walletsTotal = record(summary.walletsTotal ?? summary.totalInWallets);
+  const walletsTotal = record(summary.wallets ?? summary.walletsTotal ?? summary.totalInWallets);
   const next = record(summary.nextSplitRun ?? summary.nextSplit);
   const partition = record(summary.partition ?? summary.salaryPartition);
-  const wallets = list(api.wallets.data, "wallets").slice(0, 3);
+  const walletRows = list(api.wallets.data, "wallets");
+  const wallets = walletRows.slice(0, 3);
+  const activeWalletCount = amount(walletsTotal.activeCount);
+  const targetWalletCount = amount(walletsTotal.withTargetCount ?? walletsTotal.targetCount);
+  const walletTotal = minorAmount(walletsTotal.total ?? walletsTotal.amount ?? summary.walletsTotal ?? summary.totalInWallets);
+  const walletBalances = walletRows.map(wallet => minorAmount(wallet.balance));
+  const displayedWalletTotal = walletTotal ?? (!api.wallets.unavailable && walletBalances.every(value => value !== undefined)
+    ? walletBalances.reduce<number>((sum, value) => sum + (value ?? 0), 0) : undefined);
   const categories = list(api.categories.data, "categories").flatMap((category) => {
     const id = text(category.id);
     const name = text(category.name);
@@ -55,16 +62,18 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   });
   const transactions = list(api.transactions.data, "transactions");
   const notifications = list(api.notifications.data, "notifications");
-  const unread = amount(record(unwrap(api.notifications.data)).unreadCount);
+  const unread = amount(record(api.notifications.data).unreadCount ?? record(unwrap(api.notifications.data)).unreadCount ?? summary.unreadNotifications);
   const cash = record(unwrap(api.cashFlow.data));
+  const cashTotals = record(cash.totals);
   const dataBuckets = list(api.cashFlow.data, "buckets").map((row) => ({
-    label: text(row.label) ?? dateLabel(row.date ?? row.period ?? row.month, { month: "short", year: "2-digit" }),
-    wallets: amount(row.wallets ?? row.walletAmount),
-    beneficiaries: amount(row.beneficiaries ?? row.beneficiaryAmount),
+    label: text(row.label) ?? dateLabel(row.date ?? row.period ?? row.month,
+      cash.granularity === "daily" ? { month: "short", day: "numeric" } : { month: "short", year: "2-digit" }),
+    wallets: minorAmount(row.toWallets ?? row.wallets ?? row.walletAmount),
+    beneficiaries: minorAmount(row.toBeneficiaries ?? row.beneficiaries ?? row.beneficiaryAmount),
   })).filter((row) => row.wallets !== undefined || row.beneficiaries !== undefined);
   const now = new Date();
   const buckets = dataBuckets.length || api.cashFlow.unavailable ? dataBuckets : emptyCashBuckets(now, from, to);
-  const chartTotal = amount(cash.total ?? cash.totalAmount) ??
+  const chartTotal = minorAmount(cashTotals.inflow ?? cash.total ?? cash.totalAmount) ??
     (!api.cashFlow.unavailable && buckets.length > 0 && !dataBuckets.length ? 0 : undefined);
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Lagos" }).format(now));
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -149,12 +158,13 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
           </details> : accountCanCompleteKyc ? <Link href="/onboarding/kyc">Complete KYC</Link>
             : <span className={styles.muted}>{text(account.status) ? humanize(text(account.status)!) : "Account details unavailable"}</span>}
         </section>
-        <Metric label="Split Allocation" value={money(amount(allocation.amount ?? allocation.total ?? summary.splitAllocation), currency)}>
-          <span>{amount(allocation.activeCount ?? allocation.ruleCount) === 0 ? "No split rules set" : `${amount(allocation.activeCount ?? allocation.ruleCount) ?? "—"} splits running`}</span>
+        <Metric label="Split Allocation" value={money(minorAmount(allocation.amount ?? allocation.total ?? summary.splitAllocation), currency)}>
+          <span>{amount(allocation.activeRules ?? allocation.activeCount ?? allocation.ruleCount) === 0 ? "No split rules set" : `${amount(allocation.activeRules ?? allocation.activeCount ?? allocation.ruleCount) ?? "—"} splits running`}</span>
           {amount(allocation.percentOfSalary ?? allocation.percentage) !== undefined && <span className={styles.growth}><Image src="/dashboard/ArrowUp.svg" width={15} height={15} alt="" /> {amount(allocation.percentOfSalary ?? allocation.percentage)}% of salary</span>}
         </Metric>
-        <Metric label="Total in Wallets" value={money(amount(walletsTotal.amount ?? walletsTotal.total ?? summary.walletsTotal ?? summary.totalInWallets) ?? 0, currency)}>
-          <span>Active wallets</span><span>{!api.wallets.unavailable && !wallets.length ? "No wallet created" : `${amount(walletsTotal.targetCount ?? walletsTotal.count) ?? "—"} target wallets`}</span>
+        <Metric label="Total in Wallets" value={money(displayedWalletTotal, currency)}>
+          <span>{activeWalletCount === undefined ? "Active wallets" : `${activeWalletCount} active ${activeWalletCount === 1 ? "wallet" : "wallets"}`}</span>
+          <span>{!api.wallets.unavailable && !wallets.length ? "No wallet created" : targetWalletCount === undefined ? "—" : `${targetWalletCount} with targets`}</span>
         </Metric>
         <Metric label="Expected Next Split Run" value={dateLabel(next.date ?? next.expectedDate ?? summary.nextSplitRun)}>
           <span>Fund status</span><span className={styles.fund}>{humanize(text(next.fundStatus ?? next.status) ?? "unavailable")}</span>
@@ -202,9 +212,9 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
                 const status = text(row.status);
                 return <tr key={text(row.id ?? row.reference) ?? i}>
                   <td><span className={styles.destination}><Image src="/dashboard/MoreOptions.svg" width={14} height={14} alt="" />{text(row.destinationName ?? row.destination ?? row.ruleName ?? row.narration) ?? "—"}</span></td>
-                  <td>{humanize(text(row.category) ?? "—")}</td><td>{dateLabel(row.date ?? row.createdAt)}</td>
+                  <td>{text(record(row.category).name) ?? humanize(text(row.category) ?? "—")}</td><td>{dateLabel(row.date ?? row.createdAt)}</td>
                   <td><span className={styles.transactionStatus} data-status={status?.toLowerCase()}>{humanize(status ?? "—")}</span></td>
-                  <td>{money(amount(row.signedAmount ?? row.amount), currency)}</td>
+                  <td>{money(minorAmount(row.signedAmount ?? row.amount), text(row.currency) ?? currency)}</td>
                 </tr>;
               }) : <tr><td colSpan={5} className={styles.empty}>
                 {api.transactions.unavailable ? "Recent activity is unavailable." : <div className={styles.emptyState}>
@@ -219,15 +229,15 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
         <section className={styles.wallets}>
           <h2>Wallets</h2>
           {wallets.length ? wallets.map((wallet, i) => {
-            const category = text(wallet.category) ?? "";
+            const category = text(record(wallet.category).name ?? wallet.category) ?? "";
             const vacation = /travel|vacation/i.test(category);
             const emergency = /emergency|health/i.test(category);
             const theme = vacation ? "travel" : emergency ? "emergency" : "other";
             const icon = vacation ? "Airplane" : emergency ? "Health" : "Wallet";
             return <div key={text(wallet.id) ?? i} className={styles.wallet} data-category={theme}>
               <span className={styles.walletIcon}><Image src={`/dashboard/VuesaxLinear${icon}.svg`} width={27} height={27} alt="" /></span>
-              <span><strong>{text(wallet.name) ?? "Wallet"}</strong><small>{humanize(category)}</small></span>
-              <span>{money(amount(wallet.balance), currency)}</span>
+              <span><strong>{text(wallet.name) ?? "Wallet"}</strong><small>{category}</small></span>
+              <span>{money(minorAmount(wallet.balance), text(wallet.currency) ?? currency)}</span>
             </div>;
           }) : api.wallets.unavailable ? <p className={styles.empty}>Wallets are unavailable.</p> :
             <div className={styles.emptyState}>
@@ -258,11 +268,12 @@ function CashChart({ buckets, currency, unavailable }: {
 }) {
   if (!buckets.length) return <p className={styles.chartEmpty}>{unavailable ? "Cash-flow data is unavailable." : "No cash-flow data for this period."}</p>;
   const peak = Math.max(0, ...buckets.flatMap(({ wallets, beneficiaries }) => [Math.abs(wallets ?? 0), Math.abs(beneficiaries ?? 0)]));
-  const ceiling = peak || 65;
+  const ceiling = peak || 1;
   const axisMoney = new Intl.NumberFormat("en-NG", { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 });
   return <div className={styles.chartFrame}>
     <div className={styles.axis} aria-hidden="true">
-      {[1, .7, .4, 0, -.4, -.7, -1].map((fraction) => <span key={fraction}>{axisMoney.format(Math.round(ceiling * fraction))}</span>)}
+      {[1, 2 / 3, 1 / 3, 0, -1 / 3, -2 / 3, -1].map((fraction) =>
+        <span key={fraction}>{peak || fraction === 0 ? axisMoney.format(ceiling * fraction) : ""}</span>)}
     </div>
     <div className={styles.chartScroll}>
     <ul className={styles.chart} aria-label="Cash flow by period">
@@ -282,9 +293,9 @@ function CashChart({ buckets, currency, unavailable }: {
 }
 
 function Partition({ partition, currency }: { partition: Record<string, unknown>; currency: string }) {
-  const remaining = amount(partition.remaining ?? partition.salaryRemaining);
-  const wallets = amount(partition.wallets ?? partition.walletAmount);
-  const beneficiaries = amount(partition.beneficiaries ?? partition.beneficiaryAmount);
+  const remaining = minorAmount(partition.remaining ?? partition.salaryRemaining);
+  const wallets = minorAmount(partition.toWallets ?? partition.wallets ?? partition.walletAmount);
+  const beneficiaries = minorAmount(partition.toBeneficiaries ?? partition.beneficiaries ?? partition.beneficiaryAmount);
   const total = remaining !== undefined && wallets !== undefined && beneficiaries !== undefined
     ? Math.max(0, remaining) + Math.max(0, wallets) + Math.max(0, beneficiaries) : 0;
   const walletPercent = total > 0 ? Math.max(0, wallets ?? 0) / total * 100 : 0;
