@@ -81,11 +81,12 @@ async function Rules({ searchParams }: Pick<PageProps<"/split-rules">, "searchPa
       page: page > 1 ? String(page) : undefined, ...changes })) if (value) params.set(key, value);
     return params.size ? `/split-rules?${params}` : "/split-rules";
   }
-  function options(payload: unknown, key: string) {
+  function options(payload: unknown, key: "wallets" | "beneficiaries") {
     return list(payload, key).flatMap(row => {
       const id = safeId(row.id);
       const name = text(row.name ?? row.accountName);
-      return id && name ? [{ id, name }] : [];
+      const balance = key === "wallets" ? minorAmount(row.balance) : undefined;
+      return id && name ? [{ id, name, balance: balance === undefined ? undefined : money(balance, displayCurrency) }] : [];
     });
   }
 
