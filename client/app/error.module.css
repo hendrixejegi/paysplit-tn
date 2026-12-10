@@ -1,0 +1,114 @@
+.screen {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 5vw, 64px);
+  background: #edf7fc;
+}
+
+.frame {
+  width: min(100%, 960px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 18px;
+  font-weight: 600;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border: 1px solid #d7e5ef;
+  border-radius: 28px;
+  background: white;
+  box-shadow: 0 24px 54px #23476917;
+}
+
+.message {
+  align-self: center;
+  padding: clamp(26px, 5.5vw, 68px);
+}
+
+.message h1 {
+  font-size: clamp(2.25rem, 5.7vw, 4rem);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -.055em;
+}
+
+.message p {
+  max-width: 30ch;
+  margin: 18px 0 26px;
+  color: var(--auth-muted);
+  line-height: 1.6;
+}
+
+.message button {
+  min-height: 48px;
+  padding-inline: 24px;
+}
+
+.signal {
+  display: grid;
+  place-items: center;
+  min-height: 340px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 35% 70%, #164b75, transparent 70%), #071a2e;
+}
+
+.radar {
+  position: relative;
+  width: min(72%, 300px);
+  aspect-ratio: 1;
+  border: 1px solid #a3d9ff40;
+  border-radius: 50%;
+  background: radial-gradient(circle, #3187bd35, transparent 66%);
+}
+
+.orbit {
+  position: absolute;
+  inset: 15%;
+  border: 1px solid #a3d9ff40;
+  border-radius: 50%;
+  box-shadow: 0 0 0 22px #81c7fb0c, inset 0 0 0 22px #81c7fb0c;
+}
+
+.route {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 12%;
+  width: 76%;
+  height: 2px;
+  background: linear-gradient(90deg, #63c4ff, #63c4ff 39%, transparent 39%, transparent 59%, #8bb9df55 59%);
+}
+
+.origin, .destination {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+
+.origin {
+  left: 12%;
+  background: #b4e7ff;
+  box-shadow: 0 0 0 7px #63c4ff38, 0 0 25px #63c4ff;
+}
+
+.destination {
+  left: 88%;
+  border: 2px solid #a9c7e0;
+  background: #122d48;
+}
+
+@media (max-width: 640px) {
+  .panel { grid-template-columns: 1fr; }
+  .signal { min-height: 200px; grid-row: 1; }
+  .radar { width: min(62%, 170px); }
+}
