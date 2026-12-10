@@ -2,6 +2,7 @@ import axios from "axios";
 import { NextRequest, NextResponse } from "next/server";
 import { authInputs, isIncompleteSetup, loginDestination } from "@/lib/auth";
 import { backend, bearer, cookieOptions, responseData, sessionCookie, setupCookie } from "@/lib/auth-server";
+import { isVerifiedUser } from "@/lib/onboarding-server";
 
 const paths = {
   signup: "signup", verify: "email/verify", resend: "email/resend",
@@ -58,9 +59,11 @@ export async function POST(request: NextRequest, { params }: RouteContext<"/api/
       const token = data.accessToken ?? data.token;
       if (typeof token !== "string") return invalid("Sign-in returned an unexpected response.", 502);
       const user = responseData(data.user);
+      const onboarding = data.onboarding ?? user.onboarding;
+      const verified = operation === "login" && await isVerifiedUser(token, onboarding);
       const response = NextResponse.json({
         firstName: typeof user.firstName === "string" ? user.firstName : "",
-        destination: loginDestination(data.onboarding ?? user.onboarding),
+        destination: verified ? "/dashboard" : loginDestination(onboarding),
       });
       const remember = operation === "login" && "rememberMe" in input.data && input.data.rememberMe;
       response.cookies.set(sessionCookie, token, { ...cookieOptions, ...(remember ? { maxAge: 30 * 86400 } : {}) });

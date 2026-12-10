@@ -84,3 +84,18 @@ export function needsKyc(onboarding: unknown, accountStatus: unknown, progress: 
     || ["profile", "profile_basics", "identity", "identity_verification", "liveness", "biometrics_liveness"].includes(step ?? "")
     || text(accountStatus)?.toLowerCase() === "not_issued";
 }
+
+export function hasVerifiedKyc(onboarding: unknown, verification: unknown) {
+  const hints = record(onboarding);
+  const status = text(record(unwrap(verification)).status ?? hints.kycStatus)?.toLowerCase();
+  if (status) return status === "approved" || status === "verified";
+  return hints.kycCompleted === true || record(hints.progress).kycCompleted === true;
+}
+
+export function hasCompletedSetup(verified: boolean, setup: unknown, wallets: unknown, rules: unknown) {
+  const { progress, setupChecklist } = record(setup);
+  const checklist = record(setupChecklist);
+  return verified && (amount(record(progress).percent) === 100 || record(progress).setupCompleted === true ||
+    checklist.completed === true || checklist.isComplete === true ||
+    (list(wallets, "wallets").length > 0 && list(rules, "rules").length > 0));
+}

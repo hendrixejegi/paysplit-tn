@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { authInputs, isExpiredSession, isIncompleteSetup, loginDestination } from "./auth";
+import { hasCompletedSetup, hasVerifiedKyc } from "./dashboard";
 
 describe("authentication", () => {
+  it("uses the current KYC status even when sign-in progress is stale", () => {
+    expect(hasVerifiedKyc({ kycCompleted: false }, { data: { status: "APPROVED" } })).toBe(true);
+    expect(hasVerifiedKyc({ kycCompleted: true }, { status: "PENDING_REVIEW" })).toBe(false);
+  });
+
+  it("recognizes completed onboarding from verified wallet and rule records", () => {
+    const wallets = { data: { wallets: [{ id: "wallet" }] } };
+    const rules = { data: { rules: [{ id: "rule" }] } };
+    expect(hasCompletedSetup(true, {}, wallets, rules)).toBe(true);
+    expect(hasCompletedSetup(false, {}, wallets, rules)).toBe(false);
+    expect(hasCompletedSetup(true, {}, wallets, null)).toBe(false);
+  });
   it.each(["short1!", "lowercase1!", "UPPERCASE1!", "MissingNumber!", "NoSpecial123"])(
     "rejects a password that fails the documented policy (%s)",
     (password) => expect(authInputs.setup.safeParse({ password, confirmPassword: password }).success).toBe(false),

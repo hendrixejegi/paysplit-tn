@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { isVerifiedUser } from "@/lib/onboarding-server";
+import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { KycShell } from "./kyc-shell";
 import { backend, requireUser, responseData } from "@/lib/auth-server";
@@ -15,6 +17,7 @@ export default function Kyc() {
 async function KycContent() {
   const { token, data } = await requireUser();
   const user = data.user ? responseData(data.user) : data;
+  if (await isVerifiedUser(token, data.onboarding ?? user.onboarding)) redirect("/dashboard");
   const savedCountry = readKycCountry((await cookies()).get(kycCountryCookie)?.value, token) ?? user.countryCode;
   const response = await backend.get("/api/v1/kyc/countries").catch(() => null);
   const countries = kycCountries.safeParse(response?.data);

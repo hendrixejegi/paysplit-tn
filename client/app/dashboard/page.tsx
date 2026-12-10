@@ -7,7 +7,7 @@ import { transactionParams } from "@/lib/transaction-filters";
 import { requireUser } from "@/lib/auth-server";
 import { getDashboardData } from "@/lib/dashboard-server";
 import { destinationItems } from "@/lib/destination-data";
-import { amount, dateLabel, list, minorAmount, money, needsKyc, record, text, unwrap } from "@/lib/dashboard";
+import { amount, dateLabel, hasCompletedSetup, hasVerifiedKyc, list, minorAmount, money, needsKyc, record, text, unwrap } from "@/lib/dashboard";
 import { cashFlowData, cashFlowDate } from "@/lib/dashboard-cash-flow";
 import { DashboardCashFlow } from "./dashboard-cash-flow";
 import { Balance } from "./balance";
@@ -80,17 +80,17 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Lagos" }).format(now));
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const accountActive = text(account.status) === "active" || Boolean(accountNumber);
-  const accountCanCompleteKyc = needsKyc(summary.onboarding ?? data.onboarding ?? user.onboarding, account.status, api.kyc.data);
+  const onboarding = summary.onboarding ?? data.onboarding ?? user.onboarding;
+  const verified = hasVerifiedKyc(onboarding, api.kyc.data);
+  const accountCanCompleteKyc = !verified && needsKyc(onboarding, account.status, api.kyc.data);
   const kycStep = text(record(unwrap(api.kyc.data)).currentStep)?.toLowerCase();
   const kycHref = kycStep === "liveness" || kycStep === "biometrics_liveness" ? "/onboarding/kyc/liveness"
     : kycStep === "identity" || kycStep === "identity_verification" ? "/onboarding/kyc/identity" : "/onboarding/kyc";
   const setupPayload = record(unwrap(api.setup.data));
   const setup = record(setupPayload.onboarding ?? (api.setup.unavailable ? summary.onboarding : setupPayload));
   const progress = record(setup.progress);
-  const checklist = record(setup.setupChecklist);
   const percent = amount(progress.percent);
-  const onboardingComplete = !accountCanCompleteKyc &&
-    (percent === 100 || progress.setupCompleted === true || checklist.completed === true || checklist.isComplete === true);
+  const onboardingComplete = hasCompletedSetup(verified, setup, api.wallets.data, api.rules.data);
   const autoOpenSetup = !accountCanCompleteKyc && !onboardingComplete && query.setup === "checklist";
   const notificationText = (row: Record<string, unknown>) => text(row.message ?? row.body ?? row.title);
 

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { isVerifiedUser } from "@/lib/onboarding-server";
 import { backend, requireUser, responseData } from "@/lib/auth-server";
 import { kycCountries } from "@/lib/kyc-profile";
 import { kycCountryCookie, readKycCountry } from "@/lib/kyc-server";
@@ -18,6 +19,7 @@ export default function IdentityPage() {
 async function IdentityContent() {
   const { token, data } = await requireUser();
   const user = data.user ? responseData(data.user) : data;
+  if (await isVerifiedUser(token, data.onboarding ?? user.onboarding)) redirect("/dashboard");
   const savedCountry = readKycCountry((await cookies()).get(kycCountryCookie)?.value, token) ?? user.countryCode;
   if (typeof savedCountry !== "string") redirect("/onboarding/kyc");
 
