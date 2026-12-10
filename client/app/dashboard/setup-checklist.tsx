@@ -1,5 +1,7 @@
 "use client";
 
+import { FormShape, LoadingRegion } from "@/app/skeleton";
+
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
@@ -336,10 +338,10 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
         </li>)}
       </ol>
     </header>
-    <FormProvider {...fields}><form onSubmit={submit} aria-busy={loading || saving} key={step}>
+    <FormProvider {...fields}><form onSubmit={submit} aria-busy={saving} key={step}>
       <div className={styles.body}>
         <h3 ref={heading} tabIndex={-1}>{title}</h3>
-        {loading ? <p role="status">Loading setup…</p> : unavailable ? <>
+        {loading ? <LoadingRegion label="setup"><FormShape fields={step === 0 ? 3 : 4} firstWide={step === 0} /></LoadingRegion> : unavailable ? <>
           <p role="alert">{loadError || "Setup options are unavailable. Try again."}</p>
           <button type="button" onClick={retry}>Retry</button>
         </> : existing ? <p>{step === 1 ? "You already have a wallet." : "You already have a recipient."} Continue to the next step.</p> :

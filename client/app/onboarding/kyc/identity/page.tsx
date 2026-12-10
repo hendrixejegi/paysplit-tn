@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { KycSkeleton } from "@/app/skeleton";
 import { isVerifiedUser } from "@/lib/onboarding-server";
 import { backend, requireUser, responseData } from "@/lib/auth-server";
 import { kycCountries } from "@/lib/kyc-profile";
@@ -11,7 +12,7 @@ import styles from "../profile-basics.module.css";
 import { IdentityVerification } from "./identity-verification";
 
 export default function IdentityPage() {
-  return <Suspense fallback={<p role="status" className="p-8">Checking your session…</p>}>
+  return <Suspense fallback={<KycSkeleton step={1} />}>
     <IdentityContent />
   </Suspense>;
 }

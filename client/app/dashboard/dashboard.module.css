@@ -24,16 +24,55 @@
 .hero { @apply relative; isolation: isolate; overflow: clip; min-height: 341px; @apply grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 16px; padding: 24px 36px 20px; color: white; background: radial-gradient(ellipse at 68% 115%, #33a7f548, transparent 62%), radial-gradient(ellipse at 13% 115%, #33a7f54f, transparent 57%), linear-gradient(90deg, black, #121212); }
 .hero h1 { font-family: var(--font-arimo), Arial, sans-serif; font-size: clamp(29px, 3vw, 40px); line-height: 1.15; }
 .hero > div:first-child p { margin-top: 8px; color: #d7dce2; }
-.heroActions { @apply flex flex-wrap; gap: 12px; justify-content: flex-end; }
+.heroActions { @apply relative flex flex-wrap; z-index: 2; gap: 12px; justify-content: flex-end; }
 .heroActions > :is(a, button) { min-height: 60px; @apply flex items-center justify-center; gap: 8px; padding-inline: 18px; @apply rounded-form-control; font-size: 14px; @apply whitespace-nowrap; }
 .heroActions > a { border: 1px solid #75828c; }
 .heroActions > a:hover { background: #ffffff19; }
-.banner { @apply relative; z-index: 1; align-self: end; justify-self: center; width: min(100%, 329px); min-height: 243px; margin-bottom: -20px; padding: 18px 20px 34px; border-radius: 22px 22px 0 0; background: linear-gradient(128deg, #000, #0d293a 56%, #000); box-shadow: 30px 25px 0 -12px #163a5080, 62px 52px 0 -24px #18354855; }
-.banner > div, .banner button { @apply flex; gap: 8px; @apply items-center; }
-.banner > div { font-size: 14px; }
-.banner button { margin-left: auto; color: #64c8ff; }
-.banner > p { margin-top: 44px; line-height: 1.45; color: #f3f5f7; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.bannerIndicator { @apply absolute; bottom: 20px; left: 50%; width: 30px; height: 4px; border-radius: 4px; background: var(--blue); }
+.banner {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  justify-self: center;
+  width: min(100%, 329px);
+  height: 243px;
+  margin-bottom: -20px;
+  clip-path: inset(0 -110px 0 0);
+}
+.bannerCard {
+  --glow: #33a7f53b;
+  --base: #000;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 323px;
+  padding: 20px;
+  border-radius: 20px;
+  background: radial-gradient(ellipse 85% 118% at 30% 80%, var(--glow), transparent 95%), var(--base);
+}
+.bannerCard[data-layer="middle"] {
+  --glow: #33a7f58c;
+  transform: translate(13%, 56px) rotate(3.1deg);
+  opacity: .35;
+  pointer-events: none;
+}
+.bannerCard[data-layer="back"] {
+  --base: #0000003d;
+  transform: translate(25%, 140px) rotate(4.21deg);
+  opacity: .15;
+  pointer-events: none;
+}
+.bannerHeader, .bannerHeader > :is(span, button) { display: flex; align-items: center; gap: 8px; }
+.bannerHeader { justify-content: space-between; font-size: 14px; line-height: 17px; }
+.bannerHeader > :last-child { color: #33a7f5; }
+.bannerCard > p {
+  margin-top: 48px;
+  font-size: 18px;
+  line-height: 27px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 
 .overview { @apply grid; grid-template-columns: 1.52fr repeat(3, 1fr); gap: 20px; padding: 20px 36px; }
 .balance { @apply relative min-w-0; align-self: end; }
@@ -185,8 +224,10 @@
   .nav > span { @apply hidden; }
   .nav > a { padding-block: 8px 6px; }
   .hero { grid-template-columns: 1fr 1fr; min-height: auto; padding-inline: 20px; }
-  .banner { grid-column: 1 / -1; grid-row: 2; justify-self: start; min-height: 145px; margin-bottom: 0; }
-  .banner > p { margin-top: 18px; }
+  .banner { grid-column: 1 / -1; grid-row: 2; justify-self: start; width: min(329px, calc(100% - 28px)); height: 200px; margin-bottom: 0; }
+  .bannerCard > p { margin-top: 24px; }
+  .bannerCard[data-layer="middle"] { transform: translate(9%, 38px) rotate(3.1deg); }
+  .bannerCard[data-layer="back"] { transform: translate(16%, 95px) rotate(4.21deg); }
   .overview { padding-inline: 20px; }
   .panels { grid-template-columns: 1fr; width: calc(100% - 32px); }
   .partitionBody { min-height: 280px; padding-top: 20px; }

@@ -11,6 +11,9 @@
 
 :root {
   --auth-blue: #2da4ef;
+  --primary-background: #33a7f5;
+  --primary-hover: #238dd6;
+  --primary-foreground: #fff;
   --auth-link: #0874b5;
   --auth-muted: #475467;
   --auth-border: #d0d5dd;
@@ -40,10 +43,10 @@ button:not(:disabled) { cursor: pointer; }
 .landing-actions button { padding: 0 16px; height: 60px; gap: 8px; white-space: nowrap; font-size: 14px; }
 .primary {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 60px; border-radius: 12px; background: var(--auth-blue);
-  color: #091b2b; font-weight: 500;
+  min-height: 60px; border-radius: 12px; background: var(--primary-background);
+  color: var(--primary-foreground); font-weight: 500;
 }
-.primary:hover:not(:disabled) { background: #54b7f5; }
+.primary:hover:not(:disabled) { background: var(--primary-hover); }
 .primary:disabled { opacity: .65; }
 .landing button:focus-visible { outline-color: #93d4ff; }
 

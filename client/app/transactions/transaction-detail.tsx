@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingRegion, SkeletonBlock } from "@/app/skeleton";
+
 import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -84,7 +86,14 @@ export function TransactionDetail({ receipt: initialReceipt, transactionId, retu
           <span className={styles.status} data-status={receipt.status.toLowerCase()}>{receipt.status}</span>
         </div>
         <dl>{lines.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      </> : transactionId && query.isPending ? <p role="status">Loading transaction details…</p> : <>
+      </> : transactionId && query.isPending ? <LoadingRegion label="transaction details">
+        <div className={styles.receiptTotal}>
+          <SkeletonBlock className="w-36" /><SkeletonBlock className="h-9 w-44" /><SkeletonBlock className="w-16" />
+        </div>
+        <dl>{["destination", "type", "timestamp", "reference"].map(key => <div key={key}>
+          <dt><SkeletonBlock className="w-5/6" /></dt><dd><SkeletonBlock className="ml-auto w-3/4" /></dd>
+        </div>)}</dl>
+      </LoadingRegion> : <>
         <p role="alert">Transaction details are unavailable.</p>
         {transactionId && <button type="button" onClick={() => void query.refetch()}>Retry</button>}
       </>}

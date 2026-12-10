@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingRegion, SkeletonBlock } from "@/app/skeleton";
+
 import axios from "axios";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
@@ -128,7 +130,13 @@ export function NotificationControls({ initial }: { initial: NotificationSetting
   }
 
   if (!saved) return <div className={styles.card}>
-    {isPending && <p role="status">Loading notification preferences…</p>}
+    {isPending && <LoadingRegion label="notification preferences">
+      <div className={styles.channels}><SkeletonBlock className="h-8 w-36" /></div>
+      {notificationEvents.map(event => <div className={styles.switch} key={event}>
+        <SkeletonBlock className="w-32" /><SkeletonBlock className="h-5 w-9 rounded-full" />
+      </div>)}
+      <SkeletonBlock className="ml-auto mt-4 h-10 w-24 rounded-xl" />
+    </LoadingRegion>}
     {isError && <><p role="alert">Couldn’t load your notification preferences.</p>
       <button type="button" className={styles.outline} onClick={() => void refetch()}>Retry</button></>}
   </div>;

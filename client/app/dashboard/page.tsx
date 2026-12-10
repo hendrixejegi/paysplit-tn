@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DashboardSkeleton } from "@/app/skeleton";
 import { TransactionDetailTrigger } from "../transactions/transaction-detail";
 import { safeId, transactionDestination } from "@/lib/transaction-display";
 import { transactionParams } from "@/lib/transaction-filters";
@@ -17,10 +18,23 @@ import { ProfileDialog } from "./profile-dialog";
 import { OnboardingDialog } from "./onboarding-dialog";
 import styles from "./dashboard.module.css";
 
+function NotificationCard({ layer, message }: { layer: "back" | "middle" | "front"; message: string }) {
+  const front = layer === "front";
+  const view = <>View <Image src="/dashboard/VuesaxLinearArrowRight1.svg" width={14} height={14} alt="" /></>;
+
+  return <div className={styles.bannerCard} data-layer={layer} aria-hidden={front ? undefined : true}>
+    <div className={styles.bannerHeader}>
+      <span><Image src="/dashboard/VuesaxLinearNotification1.svg" width={14} height={14} alt="" /> Notification</span>
+      {front ? <button type="button" popoverTarget="dashboard-notifications">{view}</button> : <span>{view}</span>}
+    </div>
+    <p>{message}</p>
+  </div>;
+}
+
 const filters = [["all", "All Transactions"], ["wallet", "Wallets"], ["beneficiary", "Beneficiaries"]] as const;
 
 export default function Dashboard({ searchParams }: PageProps<"/dashboard">) {
-  return <Suspense fallback={<p role="status" className="p-8">Loading dashboard…</p>}>
+  return <Suspense fallback={<DashboardSkeleton />}>
     <DashboardContent searchParams={searchParams} />
   </Suspense>;
 }
@@ -93,6 +107,10 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const onboardingComplete = hasCompletedSetup(verified, setup, api.wallets.data, api.rules.data);
   const autoOpenSetup = !accountCanCompleteKyc && !onboardingComplete && query.setup === "checklist";
   const notificationText = (row: Record<string, unknown>) => text(row.message ?? row.body ?? row.title);
+  const bannerMessages = notifications.map(notificationText).filter(message => message !== undefined);
+  const bannerMessage = bannerMessages[0] ?? (accountCanCompleteKyc
+    ? "Welcome to PaySplit. Your next step is to complete onboarding."
+    : api.notifications.unavailable ? "Notifications are unavailable." : "You’re all caught up.");
 
   function filterLink(value: string) {
     const params = new URLSearchParams({ type: value });
@@ -132,13 +150,9 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
           <p>{dateLabel(now.toISOString(), { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
         </div>
         <div className={styles.banner}>
-          <div><Image src="/dashboard/VuesaxLinearNotification1.svg" width={14} height={14} alt="" /> Notification
-            <button type="button" popoverTarget="dashboard-notifications">View <Image src="/dashboard/VuesaxLinearArrowRight1.svg" width={14} height={14} alt="" /></button>
-          </div>
-          <p>{notifications.map(notificationText).find(Boolean) ??
-            (accountCanCompleteKyc ? "Welcome to PaySplit. Your next step is to complete onboarding."
-              : api.notifications.unavailable ? "Notifications are unavailable." : "You’re all caught up.")}</p>
-          <span className={styles.bannerIndicator} aria-hidden="true" />
+          <NotificationCard layer="back" message={bannerMessages[2] ?? bannerMessage} />
+          <NotificationCard layer="middle" message={bannerMessages[1] ?? bannerMessage} />
+          <NotificationCard layer="front" message={bannerMessage} />
         </div>
         <div className={styles.heroActions}>
           <a href="/api/dashboard/export">Export <Image src="/dashboard/VuesaxLinearExport.svg" width={16} height={16} alt="" /></a>

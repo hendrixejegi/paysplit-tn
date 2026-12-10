@@ -1,5 +1,7 @@
 "use client";
 
+import { LedgerShape, LoadingRegion } from "@/app/skeleton";
+
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { readQuery } from "@/lib/client-query";
@@ -25,7 +27,7 @@ export function TransactionHistoryPanel({ params, page, initialHistory }: {
     ),
     initialData: initialHistory,
   });
-  if (isPending) return <p className="p-6" role="status">Loading transactions…</p>;
+  if (isPending) return <LoadingRegion label="transactions"><LedgerShape columns={8} tableOnly /></LoadingRegion>;
   const rows = data?.rows ?? [];
   const pages = data?.pages ?? 1;
   const visible = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])]

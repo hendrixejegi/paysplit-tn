@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus, TableSkeletonRows } from "@/app/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
@@ -54,10 +55,11 @@ export function BeneficiaryList({ initial, page, status, search }: {
   const visible = [...new Set([1, page - 1, page, page + 1, pages])]
     .filter(value => value >= 1 && value <= pages).sort((a, b) => a - b);
   return <>
-    <div className={table.tableWrap}><table>
+    {isPending && <LoadingStatus label="beneficiaries" />}
+    <div className={table.tableWrap}><table aria-busy={isPending}>
       <thead><tr>{["Recipient / Entity", "Bank Name", "Account Number", "Category", "Next split", "Action"].map(label =>
         <th scope="col" key={label} className={label === "Action" ? styles.actionColumn : undefined}>{label}</th>)}</tr></thead>
-      <tbody>{rows.length ? rows.map((row, index) => <tr key={row.id ?? index}>
+      <tbody>{isPending ? <TableSkeletonRows columns={6} /> : rows.length ? rows.map((row, index) => <tr key={row.id ?? index}>
         <td>{row.name}</td><td>{row.bank}</td><td>{row.account}</td>
         <td><span className={table.category}>{row.category}</span></td><td className={styles.nextSplit}>{row.nextSplit}</td>
         <td>{row.id && <div className={styles.rowActions}>
@@ -66,8 +68,7 @@ export function BeneficiaryList({ initial, page, status, search }: {
               aria-label={`${label} ${row.name}`} title={label}><ActionIcon action={action} /></Link>)}
         </div>}</td>
       </tr>) : <tr><td colSpan={6} className={table.empty}>
-        {isPending ? <span role="status">Loading beneficiaries…</span>
-          : isLoadingError ? <button type="button" onClick={() => void refetch()}>Retry loading beneficiaries</button>
+        {isLoadingError ? <button type="button" onClick={() => void refetch()}>Retry loading beneficiaries</button>
           : "No beneficiaries to display."}
       </td></tr>}</tbody>
     </table></div>

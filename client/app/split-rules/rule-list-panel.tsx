@@ -1,5 +1,7 @@
 "use client";
 
+import { AllocationShape, LoadingRegion, LoadingStatus, TableSkeletonRows } from "@/app/skeleton";
+
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
@@ -61,7 +63,7 @@ export function RuleListPanel({ page, status, search, displayCurrency, initialHi
   const pages = Math.max(1, Math.floor(amount(pagination.pages) ?? Math.ceil((total ?? 0) / limit)));
   const visiblePages = [...new Set([1, page - 1, page, page + 1, pages])].filter(value => value >= 1 && value <= pages).sort((a, b) => a - b);
   return <>
-        {summary.isPending ? <p className="p-6" role="status">Loading allocation summary…</p> :
+        {summary.isPending ? <LoadingRegion label="allocation summary"><AllocationShape /></LoadingRegion> :
           <AllocationSummary summary={summaryData} currency={displayCurrency} unavailable={summary.isLoadingError} />}
         {summary.isLoadingError && <button type="button" onClick={() => void summary.refetch()}>Retry loading summary</button>}
         <section className={table.panel} aria-labelledby="rule-list-title">
@@ -80,10 +82,11 @@ export function RuleListPanel({ page, status, search, displayCurrency, initialHi
               </nav>
             </div>
           </header>
-          <div className={`${table.tableWrap} ${styles.rulesTable}`}><table>
+          {history.isPending && <LoadingStatus label="split rules" />}
+          <div className={`${table.tableWrap} ${styles.rulesTable}`}><table aria-busy={history.isPending}>
             <thead><tr>{["Rule Name", "Destination", "Method", "Date Created", "Allocated This Month", "Action"].map(title =>
               <th key={title} scope="col">{title}</th>)}</tr></thead>
-            <tbody>{rows.length ? rows.map((row, index) => {
+            <tbody>{history.isPending ? <TableSkeletonRows columns={6} /> : rows.length ? rows.map((row, index) => {
               const id = safeId(row.id ?? row.ruleId);
               const entry = ruleDetails(row, id ?? "");
               const titles = { status: entry.status === "paused" ? "Resume" : "Pause", edit: "Edit", delete: "Delete" };
@@ -100,10 +103,10 @@ export function RuleListPanel({ page, status, search, displayCurrency, initialHi
                   </Link>)}
                 </div>}</td>
               </tr>;
-            }) : <tr><td colSpan={6} className={table.empty}>{history.isPending ? "Loading split rules…" : history.isLoadingError ? "Split rules are unavailable." : "No split rules to display."}</td></tr>}</tbody>
+            }) : <tr><td colSpan={6} className={table.empty}>{history.isLoadingError ? "Split rules are unavailable." : "No split rules to display."}</td></tr>}</tbody>
           </table></div>
           <footer className={table.panelFooter}>
-            <p>{history.isPending ? "Loading rules…" : `Showing ${rows.length}${total === undefined ? "" : ` of ${total.toLocaleString("en-NG")}`} rules`}</p>
+            {!history.isPending && <p>Showing {rows.length}{total === undefined ? "" : ` of ${total.toLocaleString("en-NG")}`} rules</p>}
             {history.isLoadingError && <button type="button" onClick={() => void history.refetch()}>Retry loading rules</button>}
             {pages > 1 && <nav aria-label="Split rule pages" className={table.pagination}>
               {page > 1 && <Link aria-label="Previous page" href={href({ page: String(page - 1) })}>‹</Link>}

@@ -1,10 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ProfileSkeleton } from "@/app/skeleton";
 import axios from "axios";
 import { redirect } from "next/navigation";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
-import { amount, dateLabel, list, minorAmount, money, record, text, unwrap } from "@/lib/dashboard";
+import { amount, dateLabel, minorAmount, money, record, text, unwrap } from "@/lib/dashboard";
+import { destinationItems } from "@/lib/destination-data";
+import { CopyAccountValue } from "../copy-account-value";
 import dashboard from "../dashboard/dashboard.module.css";
 import { ProfileDialog } from "../dashboard/profile-dialog";
 import { PersonalDetails } from "./personal-details";
@@ -14,7 +17,7 @@ import { notificationSettings } from "@/lib/profile-settings";
 import styles from "./profile.module.css";
 
 export default function ProfilePage() {
-  return <Suspense fallback={<p role="status" className="p-8">Loading profile…</p>}><ProfileContent /></Suspense>;
+  return <Suspense fallback={<ProfileSkeleton />}><ProfileContent /></Suspense>;
 }
 
 async function ProfileContent() {
@@ -38,7 +41,7 @@ async function ProfileContent() {
   const account = { ...record(salaryAccount), ...record(profile.accountDetails ?? profile.salaryAccount) };
   const funding = record(account.fundingAccount ?? account.virtualAccount);
   const income = record(profile.income);
-  const wallets = list(walletData, "wallets").slice(0, 3);
+  const wallets = destinationItems(walletData, "wallets").slice(0, 3);
   const firstName = text(user.firstName);
   const lastName = text(user.lastName);
   const fullName = text(user.fullName) ?? ([firstName, lastName].filter(Boolean).join(" ") || "Account");
@@ -54,6 +57,7 @@ async function ProfileContent() {
     status === "approved" || status === "verified";
   const currencyCode = text(income.currency ?? account.currency);
   const currency = currencyCode && /^[A-Z]{3}$/.test(currencyCode) ? currencyCode : "NGN";
+  const supportEmail = process.env.PAYSPLIT_SUPPORT_EMAIL;
 
   return <div className={dashboard.page}>
     <header className={dashboard.topbar}>
@@ -77,32 +81,50 @@ async function ProfileContent() {
         <aside className={styles.sidebar} aria-label="Account overview">
           <section className={styles.member}>
             <div className={styles.memberHeader}>
-              <ProfileAvatar url={photo} size={72} />
+              <ProfileAvatar url={photo} size={80} />
               <div><h2>{fullName}</h2>{tier && <p className={styles.muted}>{tier}</p>}</div>
             </div>
             <dl className={styles.meta}>
-              <div><dt>Account ID</dt><dd>{accountId ?? "—"}</dd></div>
-              <div><dt>Member since</dt><dd>{dateLabel(profile.memberSince ?? user.createdAt, { month: "long", year: "numeric" })}</dd></div>
+              <div><dt>Account ID:</dt><dd>{accountId ?? "—"}
+                {accountId && <CopyAccountValue value={accountId} field="account ID" className={styles.copy}>
+                  <Image src="/dashboard/profile-VuesaxBoldCopy.svg" width={24} height={24} alt="" />
+                </CopyAccountValue>}
+              </dd></div>
+              <div><dt>Member since:</dt><dd>{dateLabel(profile.memberSince ?? user.createdAt, { month: "long", year: "numeric" })}</dd></div>
             </dl>
             <PhotoControls hasPhoto={Boolean(photo)} />
           </section>
           <div className={styles.sidePanel}>
-            <section><h2>Account Details</h2><dl className={styles.card}>
-              <dt>Account Number</dt><dd className={styles.number}>{accountNumber ?? "—"}</dd>
-              <dt>Account Name</dt><dd>{accountName ?? "—"}</dd>
-              <dt>Bank Name</dt><dd>{bankName ?? "—"}</dd>
+            <section><h2>Account Details</h2><dl className={`${styles.card} ${styles.accountDetails}`}>
+              <div className={styles.accountNumber}>
+                <dt>Account Number:</dt><dd className={styles.number}>{accountNumber ?? "—"}
+                  {accountNumber && <CopyAccountValue value={accountNumber} className={styles.copy}>
+                    <Image src="/dashboard/profile-VuesaxBoldCopy.svg" width={24} height={24} alt="" />
+                  </CopyAccountValue>}
+                </dd>
+              </div>
+              <div><dt>Account Name:</dt><dd>{accountName ?? "—"}</dd></div>
+              <div><dt>Bank Name:</dt><dd>{bankName ?? "—"}</dd></div>
             </dl></section>
             <section><h2>Wallets</h2>
-              {wallets.length ? <ul className={styles.wallets}>{wallets.map((wallet, index) => {
-                const category = text(wallet.category) ?? "";
+              {wallets.length ? <ul className={styles.wallets}>{wallets.map(wallet => {
+                const category = wallet.category ?? "";
                 const theme = /vacation|travel/i.test(category) ? "travel" : /emergency|health/i.test(category) ? "emergency" : "other";
-                return <li key={text(wallet.id) ?? index} data-theme={theme}>
-                  <span><strong>{text(wallet.name) ?? "Wallet"}</strong>{category && <small>{category}</small>}</span>
-                  <span>{money(minorAmount(wallet.balance), text(wallet.currency) ?? currency)}</span>
+                const icon = theme === "travel" ? "Airplane" : theme === "emergency" ? "Health" : "Wallet";
+                return <li key={wallet.id} data-theme={theme}>
+                  <Link href={`/destination?mode=wallet&id=${wallet.id}`} prefetch={false} aria-label={`View wallet ${wallet.name}`}>
+                    <span className={styles.walletIcon}><Image src={`/dashboard/VuesaxLinear${icon}.svg`} width={27} height={27} alt="" /></span>
+                    <span className={styles.walletLabel}><strong>{wallet.name}</strong>{category && <small>{category}</small>}</span>
+                    <span className={styles.walletBalance}>{money(wallet.balance, wallet.currency ?? currency)}</span>
+                    <Image src="/dashboard/profile-VuesaxLinearArrowRight.svg" width={20} height={20} alt="" />
+                  </Link>
                 </li>;
               })}</ul> : <p className={styles.card}>{walletData ? "No wallets yet." : "Wallets are unavailable."}</p>}
             </section>
-            <section><h2>Here to help</h2><p className={styles.card}>Questions about your account? Our support team is available around the clock.</p></section>
+            <section><h2>Here to help</h2><div className={`${styles.card} ${styles.support}`}>
+              <p>Questions about your account? Our support team is available around the clock.</p>
+              {supportEmail && <a href={`mailto:${supportEmail}`}>Contact support →</a>}
+            </div></section>
           </div>
         </aside>
         <div className={styles.settings}>

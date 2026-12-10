@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingRegion, WalletShapes } from "@/app/skeleton";
+
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { money } from "@/lib/dashboard";
@@ -28,7 +30,7 @@ export function DashboardWallets({ initialWallets, currency }: {
       <span className={styles.walletBalance}>{money(wallet.balance, wallet.currency ?? currency)}</span>
     </li>;
   })}</ul>;
-  if (isPending) return <p role="status" className={styles.empty}>Loading wallets…</p>;
+  if (isPending) return <LoadingRegion label="wallets"><WalletShapes compact /></LoadingRegion>;
   if (isError) return <p role="alert" className={styles.empty}>
     Wallets are unavailable. <button type="button" onClick={() => void refetch()}>Retry</button>
   </p>;

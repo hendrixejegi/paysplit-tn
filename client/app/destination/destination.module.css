@@ -20,7 +20,17 @@
 .goal { margin-top: 28px; min-height: 64px; }
 .goal > div, .wallet footer { @apply flex flex-wrap justify-between; gap: 8px; @apply text-form-muted; font-size: 13px; }
 .goal strong { @apply text-field-text; }
-.goal progress { @apply block; appearance: none; @apply w-full; height: 20px; margin-top: 8px; border: 0; border-radius: 8px; overflow: hidden; background: #e9eeeb; }
+.goalTrack { display: block; position: relative; margin-top: 8px; }
+.goalMarker { position: absolute; top: 50%; translate: -50% -50%; pointer-events: none; }
+.goalMarker::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  backdrop-filter: blur(8px);
+}
+.goalMarker img { position: relative; display: block; max-width: none; }
+.goal progress { @apply block; appearance: none; @apply w-full; height: 20px; border: 0; border-radius: 8px; overflow: hidden; background: #e9eeeb; }
 .goal progress::-webkit-progress-bar { background: #e9eeeb; }
 .goal progress::-webkit-progress-value { background: repeating-linear-gradient(130deg, #171918 0 5px, #303331 5px 7px); border-radius: 8px; }
 .goal progress::-moz-progress-bar { background: #171918; border-radius: 8px; }

@@ -1,5 +1,7 @@
 "use client";
 
+import { ChartShape, LoadingRegion, SkeletonBlock } from "@/app/skeleton";
+
 import { useQuery } from "@tanstack/react-query";
 import { money } from "@/lib/dashboard";
 import { readQuery } from "@/lib/client-query";
@@ -23,7 +25,9 @@ export function DashboardCashFlow({ from, to, search, type, currency, initial }:
   return (
         <section className={styles.cash}>
           <div className={styles.cashHeader}>
-            <div><h2>Salary Allocation &amp; Split Cash Flow</h2><strong>{money(chartTotal, currency)}</strong></div>
+            <div><h2>Salary Allocation &amp; Split Cash Flow</h2>
+              {isPending ? <SkeletonBlock className="mt-2 h-6 w-32" /> : <strong>{money(chartTotal, currency)}</strong>}
+            </div>
             <div className={styles.chartControls}>
               <span className={styles.legend}><i /> Wallets <i /> Beneficiaries</span>
               <details className={styles.dates}>
@@ -37,7 +41,7 @@ export function DashboardCashFlow({ from, to, search, type, currency, initial }:
               </details>
             </div>
           </div>
-          {isPending ? <p className={styles.chartEmpty} role="status">Loading cash flow…</p> :
+          {isPending ? <LoadingRegion label="cash flow"><ChartShape /></LoadingRegion> :
             <CashChart buckets={buckets} currency={currency} unavailable={unavailable} />}
           {unavailable && <button type="button" onClick={() => void refetch()}>Retry loading cash flow</button>}
         </section>

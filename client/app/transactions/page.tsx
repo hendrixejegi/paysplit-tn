@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { DataPageSkeleton } from "@/app/skeleton";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
 import { amount, list, record, text, unwrap } from "@/lib/dashboard";
 import { safeId, transaction } from "@/lib/transaction-display";
@@ -15,7 +16,7 @@ import { TransactionHistoryPanel } from "./transaction-history-panel";
 import styles from "./transactions.module.css";
 
 export default function TransactionsPage({ searchParams }: PageProps<"/transactions">) {
-  return <Suspense fallback={<p className="p-8" role="status">Loading transactions…</p>}>
+  return <Suspense fallback={<DataPageSkeleton page="transactions" />}>
     <Transactions searchParams={searchParams} />
   </Suspense>;
 }

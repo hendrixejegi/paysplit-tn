@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { DataPageSkeleton } from "@/app/skeleton";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
 import { amount, list, minorAmount, money, record, text, unwrap } from "@/lib/dashboard";
 import { safeId, transaction } from "@/lib/transaction-display";
@@ -37,14 +38,20 @@ const masked = (row: Record<string, unknown>) => {
 };
 
 export default function DestinationPage({ searchParams }: PageProps<"/destination">) {
-  return <Suspense fallback={<p className="p-8" role="status">Loading destinations…</p>}>
-    <Destinations searchParams={searchParams} />
+  return <Suspense fallback={<DataPageSkeleton page="wallets" />}>
+    <DestinationTab searchParams={searchParams} />
   </Suspense>;
 }
 
-async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "searchParams">) {
-  const { token, data } = await requireUser();
+async function DestinationTab({ searchParams }: Pick<PageProps<"/destination">, "searchParams">) {
   const query = await searchParams;
+  return <Suspense fallback={<DataPageSkeleton page={query.tab === "beneficiary" ? "beneficiaries" : "wallets"} />}>
+    <Destinations query={query} />
+  </Suspense>;
+}
+
+async function Destinations({ query }: { query: Awaited<PageProps<"/destination">["searchParams"]> }) {
+  const { token, data } = await requireUser();
   const beneficiary = query.tab === "beneficiary";
   const selected = safeId(query.id);
   const expandedWallet = !beneficiary && query.mode === "wallet" ? selected : undefined;

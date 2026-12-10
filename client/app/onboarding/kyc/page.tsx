@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { KycSkeleton } from "@/app/skeleton";
 import { isVerifiedUser } from "@/lib/onboarding-server";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
@@ -9,7 +10,7 @@ import { kycCountryCookie, readKycCountry } from "@/lib/kyc-server";
 import { ProfileBasics } from "./profile-basics";
 
 export default function Kyc() {
-  return <Suspense fallback={<p role="status" className="p-8">Checking your session…</p>}>
+  return <Suspense fallback={<KycSkeleton step={0} />}>
     <KycContent />
   </Suspense>;
 }

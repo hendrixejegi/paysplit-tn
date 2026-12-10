@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingStatus, SkeletonBlock } from "@/app/skeleton";
+
 import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unstable_rethrow, useRouter } from "next/navigation";
@@ -26,8 +28,10 @@ export function AddRuleButton({ currency }: { currency: string }) {
   const trigger = useRef<HTMLButtonElement>(null);
 
   return <>
-    <button ref={trigger} type="button" className="primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      <Image src="/dashboard/VuesaxLinearAdd.svg" width={16} height={16} alt="" /> Add New Rule
+    <button ref={trigger} type="button"
+      className={`primary ${styles.addRule}`}
+      aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Image className="shrink-0" src="/dashboard/VuesaxLinearAdd.svg" width={16} height={16} alt="" /> Add New Rule
     </button>
     {open && <RuleDialog mode="add" currency={currency} onClose={() => {
       setOpen(false);
@@ -153,9 +157,10 @@ export function RuleDialog({ mode, rule, wallets = [], beneficiaries = [], retur
               </div>
             </fieldset>
             <label className="grid gap-1.5">{destinationType === "wallet" ? "Select Wallet" : "Select Beneficiary"} *
-              <select className={controlClass} key={destinationType} {...register("destination")} required disabled={loading || loadFailed}
+              {loading && <SkeletonBlock className="h-12 w-full rounded-xl" />}
+              <select hidden={loading} className={controlClass} key={destinationType} {...register("destination")} required disabled={loading || loadFailed}
               defaultValue={rule?.destinationType === destinationType ? rule.destinationId ?? "" : ""}>
-              <option value="">{loading ? "Loading destinations…" : loadFailed ? "Destinations unavailable" :
+              <option value="">{loadFailed ? "Destinations unavailable" :
                 options.length ? "Select an option" : destinationType === "wallet" ? "No wallets available" : "No beneficiaries available"}</option>
               {rule?.destinationType === destinationType && rule.destinationId && !options.some(option => option.id === rule.destinationId) &&
                 <option value={rule.destinationId}>{rule.destination}</option>}
@@ -163,7 +168,7 @@ export function RuleDialog({ mode, rule, wallets = [], beneficiaries = [], retur
                 {option.balance ? `${option.name} (current bal: ${option.balance})` : option.name}
               </option>)}
             </select>{errors.destination && <span role="alert">{errors.destination.message}</span>}</label>
-            {loading && <span role="status">Loading wallets and beneficiaries…</span>}
+            {loading && <LoadingStatus label="destinations" />}
             {loadFailed && <div>
               <p role="alert">Couldn’t load {destinationType === "wallet" ? "wallets" : "beneficiaries"}.</p>
               <button type="button" className="text-link" disabled={destinations.isFetching}
@@ -192,7 +197,7 @@ export function RuleDialog({ mode, rule, wallets = [], beneficiaries = [], retur
       </div>
       <footer className={form.actions}>
         {!creating && <button type="button" onClick={close} disabled={saving}>Cancel</button>}
-        <button type="submit" className={creating ? `primary ${styles.activate}` : "primary"}
+        <button type="submit" className="primary"
           disabled={saving || loading || loadFailed || (!creating && !rule)}>
           {saving ? "Saving…" : creating ? "Activate Split Rule" : editing ? "Save Rule" : title}
         </button>

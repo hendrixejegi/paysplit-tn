@@ -30,7 +30,8 @@
 .done, .start { @apply inline-flex items-center; gap: 8px; flex: none; min-height: 29px; border-radius: 8px; padding: 4px 10px; font-size: 14px; }
 .done { color: #585f65; background: #eef0f3; border-radius: 24px; padding-inline: 12px; min-height: 32px; }
 .done > span { @apply grid place-items-center; border-radius: 50%; width: 16px; height: 16px; color: white; background: #14843a; font-size: 11px; }
-.start { background: #2da4ef; color: #091b2b; }
+.start { background: var(--primary-background); color: var(--primary-foreground); }
+.start:hover:not(:disabled) { background: var(--primary-hover); }
 .start:disabled { cursor: default; }
 @media (max-width: 520px) {
   .dialog { top: 16px; right: 16px; max-height: calc(100dvh - 32px); }

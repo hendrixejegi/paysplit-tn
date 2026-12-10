@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { amount, dateLabel, minorAmount, money, record, text } from "@/lib/dashboard";
 import { safeId } from "@/lib/transaction-display";
-import { CopyBeneficiaryAccount } from "./copy-beneficiary-account";
+import { CopyAccountValue } from "../copy-account-value";
 import { LinkedRuleForm, WalletRuleButton } from "./wallet-controls";
 import styles from "./destination.module.css";
 
@@ -39,7 +39,7 @@ export function BeneficiaryOverview({ beneficiary, name, currency, unavailable }
       <div>
         <dt>Account Number</dt>
         <dd className={styles.beneficiaryNumber}>{fullNumber ?? text(beneficiary.maskedAccountNumber) ?? number ?? "—"}</dd>
-        {fullNumber && <CopyBeneficiaryAccount number={fullNumber}><Image src="/dashboard/profile-VuesaxBoldCopy.svg" width={20} height={20} alt="" /></CopyBeneficiaryAccount>}
+        {fullNumber && <CopyAccountValue value={fullNumber}><Image src="/dashboard/profile-VuesaxBoldCopy.svg" width={20} height={20} alt="" /></CopyAccountValue>}
       </div>
       {[
         ["Account Name", name],

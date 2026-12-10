@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { DataPageSkeleton } from "@/app/skeleton";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
 import { list, minorAmount, money, record, text, unwrap } from "@/lib/dashboard";
 import { safeId } from "@/lib/transaction-display";
@@ -17,7 +18,7 @@ const tabs = [["all", "All"], ["active", "Active"], ["paused", "Paused"]] as con
 const limit = 10;
 
 export default function SplitRulesPage({ searchParams }: PageProps<"/split-rules">) {
-  return <Suspense fallback={<p className="p-8" role="status">Loading split rules…</p>}><Rules searchParams={searchParams} /></Suspense>;
+  return <Suspense fallback={<DataPageSkeleton page="split rules" />}><Rules searchParams={searchParams} /></Suspense>;
 }
 
 async function Rules({ searchParams }: Pick<PageProps<"/split-rules">, "searchParams">) {

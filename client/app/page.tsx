@@ -1,10 +1,11 @@
 import { Suspense } from "react";
+import { LandingSkeleton } from "@/app/skeleton";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth-server";
 import { Landing } from "./landing";
 
 export default function Home({ searchParams }: PageProps<"/">) {
-  return <Suspense fallback={<p role="status" className="p-8">Checking your session…</p>}>
+  return <Suspense fallback={<LandingSkeleton />}>
     <LandingWithAuth searchParams={searchParams} />
   </Suspense>;
 }
