@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
-import { ruleSchema } from "@/lib/split-rule-validation";
+import { ruleSchema, type Allocation } from "@/lib/split-rule-validation";
+import { validateRuleBudget } from "@/lib/split-rule-budget";
 import { saveSetupRule } from "../dashboard/setup-actions";
 
 const idSchema = z.uuid();
@@ -21,22 +22,25 @@ export async function saveRule(id: string | undefined, values: unknown) {
     return result;
   }
   const { destinationId, destinationType, ...fields } = parsed.data;
-  return updateRule(id, { ...fields, destinationType, [destinationType === "wallet" ? "walletId" : "beneficiaryId"]: destinationId });
+  return updateRule(id, { ...fields, destinationType, [destinationType === "wallet" ? "walletId" : "beneficiaryId"]: destinationId }, { allocation: fields });
 }
 
 export async function setRuleStatus(id: string, value: unknown) {
   const status = statusSchema.safeParse(value);
   if (!status.success) return { error: "This status is unavailable." };
-  return updateRule(id, { status: status.data });
+  return updateRule(id, { status: status.data }, status.data === "active" ? {} : undefined);
 }
 
 export async function deleteRule(id: string) {
   return updateRule(id);
 }
 
-async function updateRule(id: string, values?: object) {
+async function updateRule(id: string, values?: object, check?: { allocation?: Allocation }) {
   const { token } = await requireUser();
   if (!idSchema.safeParse(id).success) return { error: "This rule is unavailable." };
+  const budget = check ? await validateRuleBudget(token, { id, ...check }) : {};
+  if (budget.expired) redirect("/api/auth/expired");
+  if (budget.error) return { error: budget.error };
   const url = `/api/v1/split-rules/${id}`;
   try {
     await backend.request({ url, method: values ? "patch" : "delete", data: values, headers: bearer(token) });
@@ -48,7 +52,7 @@ async function updateRule(id: string, values?: object) {
     return { error: values ? "Couldn’t update this rule. Try again." : "Couldn’t delete this rule. Try again." };
   }
   refreshRules();
-  return { saved: true };
+  return { saved: true, warning: budget.warning };
 }
 
 function refreshRules() {

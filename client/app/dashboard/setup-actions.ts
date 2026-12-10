@@ -4,6 +4,8 @@ import axios from "axios";
 import { z } from "zod";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
 import { amount, list, record, text, unwrap } from "@/lib/dashboard";
+import { validateRuleBudget } from "@/lib/split-rule-budget";
+import { ruleSchema, type Allocation } from "@/lib/split-rule-validation";
 
 const incomeInput = z.object({
   employerName: z.string().trim().min(1).max(120),
@@ -50,15 +52,7 @@ const recipientInput = accountInput.extend({
   categoryId: z.uuid(),
   narration: z.string().trim().max(100).optional(),
 });
-const ruleInput = z.object({
-  name: z.string().trim().min(1).max(80),
-  priority: z.number().int().min(1).max(100),
-  destinationType: z.enum(["wallet", "beneficiary"]),
-  destinationId: z.uuid(),
-  method: z.enum(["fixed", "percentage"]),
-  value: z.number().positive().max(Number.MAX_SAFE_INTEGER),
-}).refine(({ method, value }) => method === "fixed" ? Number.isSafeInteger(value) : value <= 100 && Number(value.toFixed(2)) === value);
-type SetupSaveResult = { saved?: boolean; expired?: boolean; error?: string; id?: string };
+type SetupSaveResult = { saved?: boolean; expired?: boolean; error?: string; id?: string; warning?: string };
 
 export async function loadSetupOptions() {
   const { token } = await requireUser();
@@ -106,21 +100,23 @@ export async function saveSetupRecipient(input: unknown): Promise<SetupSaveResul
 }
 
 export async function saveSetupRule(input: unknown): Promise<SetupSaveResult> {
-  const result = ruleInput.safeParse(input);
+  const result = ruleSchema.safeParse(input);
   if (!result.success) return { error: "Check the rule name, destination, priority, and allocation." };
   const { destinationId, destinationType, ...rule } = result.data;
   return createSetupItem("split-rules", {
     ...rule, destinationType, [destinationType === "wallet" ? "walletId" : "beneficiaryId"]: destinationId,
-  });
+  }, rule);
 }
 
-async function createSetupItem(endpoint: "beneficiaries" | "split-rules", input: object) {
+async function createSetupItem(endpoint: "beneficiaries" | "split-rules", input: object, allocation?: Allocation) {
   const { token } = await requireUser();
   const isRule = endpoint === "split-rules";
+  const budget = allocation ? await validateRuleBudget(token, { allocation }) : {};
+  if (budget.error || budget.expired) return budget;
   try {
     const { data } = await backend.post(`/api/v1/${endpoint}`, input, { headers: bearer(token) });
     const payload = record(unwrap(data));
-    return { saved: true, id: text(record(payload.beneficiary ?? payload.rule ?? payload).id) };
+    return { saved: true, warning: budget.warning, id: text(record(payload.beneficiary ?? payload.rule ?? payload).id) };
   } catch (problem) {
     const status = axios.isAxiosError(problem) ? problem.response?.status : undefined;
     if (status === 401) return { expired: true };

@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
+import { validateRuleBudget } from "@/lib/split-rule-budget";
+import { allocationSchema } from "@/lib/split-rule-validation";
 
 const idSchema = z.uuid();
 const positiveKobo = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -14,10 +16,6 @@ const walletEdit = z.object({
   accentColor: z.enum(["green", "orange", "purple", "blue", "red", "yellow", "teal", "pink"]).optional(),
   targetAmount: positiveKobo.nullable(),
 });
-const ruleEdit = z.object({
-  method: z.enum(["fixed", "percentage"]),
-  value: z.number().positive(),
-}).refine(({ method, value }) => method === "fixed" ? positiveKobo.safeParse(value).success : value <= 100 && Number(value.toFixed(2)) === value);
 
 export async function submitWalletDetails(action: "edit" | "move" | "rule", id: string, values: unknown) {
   const { token } = await requireUser();
@@ -25,11 +23,15 @@ export async function submitWalletDetails(action: "edit" | "move" | "rule", id: 
   const operation = {
     edit: { input: walletEdit, path: `wallets/${id}`, method: "patch" },
     move: { input: z.object({ amount: positiveKobo }), path: `wallets/${id}/move`, method: "post" },
-    rule: { input: ruleEdit, path: `split-rules/${id}`, method: "patch" },
+    rule: { input: allocationSchema, path: `split-rules/${id}`, method: "patch" },
   }[action];
   if (!operation) return { error: "This action is unavailable." };
   const input = operation.input.safeParse(values);
   if (!input.success) return { error: "Check the details and try again." };
+  const budget = action === "rule" && "method" in input.data
+    ? await validateRuleBudget(token, { id, allocation: input.data }) : {};
+  if (budget.expired) redirect("/api/auth/expired");
+  if (budget.error) return { error: budget.error };
   try {
     await backend.request({ url: `/api/v1/${operation.path}`, method: operation.method, data: input.data, headers: bearer(token) });
   } catch (problem) {
@@ -42,5 +44,6 @@ export async function submitWalletDetails(action: "edit" | "move" | "rule", id: 
   revalidatePath("/destination");
   revalidatePath("/dashboard");
   revalidatePath("/transactions");
-  return { saved: true };
+  if (action === "rule") revalidatePath("/split-rules");
+  return { saved: true, warning: budget.warning };
 }
