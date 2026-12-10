@@ -1,7 +1,7 @@
+@reference "../../../globals.css";
+
 .preview {
-  position: relative;
-  display: grid;
-  place-items: center;
+  @apply relative grid place-items-center;
   overflow: hidden;
   aspect-ratio: 2.15;
   min-height: 180px;
@@ -11,9 +11,7 @@
 }
 
 .preview video {
-  position: absolute;
-  width: 100%;
-  height: 100%;
+  @apply absolute w-full h-full;
   object-fit: cover;
   transform: scaleX(-1);
   visibility: hidden;
@@ -22,7 +20,7 @@
 .preview[data-active="true"] video { visibility: visible; }
 
 .guide {
-  position: absolute;
+  @apply absolute;
   height: 80%;
   max-height: 260px;
   aspect-ratio: 1;
@@ -37,17 +35,17 @@
   box-shadow: 0 0 0 100vmax #f4f6f8b8;
 }
 
-.hint, .disclosure { margin-top: 12px; text-align: center; font-size: 14px; }
-.disclosure { color: #475467; }
-.approval { width: min(415px, calc(100% - 32px)); text-align: center; }
+.hint, .disclosure { margin-top: 12px; @apply text-center; font-size: 14px; }
+.disclosure { @apply text-form-muted; }
+.approval { width: min(415px, calc(100% - 32px)); @apply text-center; }
 .approval::backdrop { background: rgb(0 0 0 / 40%); }
 .approvalBody {
   padding: 72px 24px 24px;
   background: linear-gradient(transparent 40%, white 90%),
     repeating-conic-gradient(from 18deg at center 144px, #f6f6f6 0deg 28deg, white 28deg 55deg);
 }
-.approvalBadge { display: grid; place-items: center; width: 144px; height: 144px; margin: 0 auto 52px; border-radius: 50%; background: linear-gradient(#05090d, #2da4ef); }
+.approvalBadge { @apply grid place-items-center; width: 144px; height: 144px; margin: 0 auto 52px; border-radius: 50%; background: linear-gradient(#05090d, #2da4ef); }
 .approvalBadge span { width: 73px; height: 38px; border: solid white; border-width: 0 0 14px 14px; border-radius: 7px; transform: translateY(-6px) rotate(-45deg); }
-.approval p { margin: 8px 0 0; color: #475467; }
+.approval p { margin: 8px 0 0; @apply text-form-muted; }
 .approvalActions { padding: 24px; border-top: 1px solid #e4e4e4; }
-.approval a { width: 100%; }
+.approval a { @apply w-full; }

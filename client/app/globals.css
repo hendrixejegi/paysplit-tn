@@ -2,6 +2,11 @@
 
 @theme inline {
   --font-sans: var(--font-inter), Arial, sans-serif;
+  --color-field-text: #171918;
+  --color-field-border: #dedede;
+  --color-form-label: #344054;
+  --color-form-muted: #475467;
+  --radius-form-control: 12px;
 }
 
 :root {

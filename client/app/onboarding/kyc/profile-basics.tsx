@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { useQueryClient } from "@tanstack/react-query";
+import { expireClientSession } from "@/lib/client-query";
 import { kycProfile, type KycCountry, type KycProfile } from "@/lib/kyc-profile";
 import styles from "./profile-basics.module.css";
 
@@ -12,6 +14,7 @@ export function ProfileBasics({ countries, savedCountry, savedPhone }: {
   countries: KycCountry[]; savedCountry?: string; savedPhone?: string;
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const country = countries.find(({ code }) => code === savedCountry) ??
     countries.find(({ code }) => code === "NG") ?? countries[0];
   const { control, register, setValue, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<KycProfile>({
@@ -34,7 +37,7 @@ export function ProfileBasics({ countries, savedCountry, savedPhone }: {
       router.push("/onboarding/kyc/identity");
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
-        router.replace("/?auth=login");
+        expireClientSession(queryClient);
         return;
       }
       setNotice({

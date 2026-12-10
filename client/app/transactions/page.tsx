@@ -7,13 +7,13 @@ import { backend, bearer, requireUser } from "@/lib/auth-server";
 import { amount, list, record, text, unwrap } from "@/lib/dashboard";
 import { safeId, transaction } from "@/lib/transaction-display";
 import { transactionFilters, transactionParams, transactionTabs } from "@/lib/transaction-filters";
+import { transactionHistory, transactionPage, transactionPageSize } from "@/lib/transaction-history";
 import dash from "../dashboard/dashboard.module.css";
 import { ProfileDialog } from "../dashboard/profile-dialog";
 import { TransactionDetail, type Receipt } from "./transaction-detail";
-import { TransactionTable } from "./transaction-table";
+import { TransactionHistoryPanel } from "./transaction-history-panel";
 import styles from "./transactions.module.css";
 
-const limit = 10;
 export default function TransactionsPage({ searchParams }: PageProps<"/transactions">) {
   return <Suspense fallback={<p className="p-8" role="status">Loading transactions…</p>}>
     <Transactions searchParams={searchParams} />
@@ -24,8 +24,7 @@ async function Transactions({ searchParams }: Pick<PageProps<"/transactions">, "
   const { token, data } = await requireUser();
   const query = await searchParams;
   const filters = transactionFilters(key => query[key]);
-  const requestedPage = Number(query.page);
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const page = transactionPage(query.page);
   const selectedId = safeId(query.transaction);
   const get = async (path: string, params?: object) => {
     try {
@@ -36,17 +35,12 @@ async function Transactions({ searchParams }: Pick<PageProps<"/transactions">, "
     }
   };
   const [history, detail, alerts, profile, salaryAccount] = await Promise.all([
-    get("transactions", { ...filters, page, limit }),
+    get("transactions", { ...filters, page, limit: transactionPageSize }),
     selectedId ? get(`transactions/${selectedId}`) : null,
     get("notifications", { limit: 3 }),
     get("users/me/profile"),
     get("salary-account"),
   ]);
-  const payload = record(history.data);
-  const pagination = record(payload.pagination ?? record(payload.data).pagination);
-  const rows = list(history.data, "transactions").map(transaction);
-  const total = amount(pagination.total);
-  const pages = Math.max(1, Math.floor(amount(pagination.pages) ?? Math.ceil((total ?? 0) / limit)));
   const params = transactionParams(filters);
 
   function href(changes: Record<string, string | undefined> = {}) {
@@ -76,8 +70,6 @@ async function Transactions({ searchParams }: Pick<PageProps<"/transactions">, "
   const account = record(unwrap(salaryAccount.data));
   const funding = record(account.fundingAccount ?? account.virtualAccount);
   const tier = amount(user.tier);
-  const visiblePages = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])]
-    .filter(value => value >= 1 && value <= pages).sort((a, b) => a - b);
 
   return <div className={dash.page}>
     <header className={dash.topbar}>
@@ -131,19 +123,8 @@ async function Transactions({ searchParams }: Pick<PageProps<"/transactions">, "
               </nav>
             </div>
           </header>
-          <TransactionTable key={href()} rows={rows.map(row => ({ ...row, href: row.id ? href({ transaction: row.id }) : undefined }))}
-            unavailable={history.failed} />
-          <footer className={styles.panelFooter}>
-            <p>{history.failed ? "History unavailable" : `Showing ${rows.length}${total === undefined ? "" : ` of ${total.toLocaleString("en-NG")}`} activity entries`}</p>
-            {pages > 1 && <nav className={styles.pagination} aria-label="Transaction pages">
-              {page > 1 && <Link href={href({ page: String(page - 1) })} aria-label="Previous page">‹</Link>}
-              {visiblePages.map((value, index) => <span key={value}>
-                {index > 0 && value - visiblePages[index - 1] > 1 && <span aria-hidden="true">…</span>}
-                <Link href={href({ page: value === 1 ? undefined : String(value) })} aria-current={value === page ? "page" : undefined}>{value}</Link>
-              </span>)}
-              {page < pages && <Link href={href({ page: String(page + 1) })} aria-label="Next page">›</Link>}
-            </nav>}
-          </footer>
+          <TransactionHistoryPanel params={params.toString()} page={page}
+            initialHistory={history.failed ? undefined : transactionHistory(history.data)} />
         </section>
       </div>
       {selectedId && <TransactionDetail key={selectedId} receipt={receipt} returnTo={href()} triggerId={`transaction-${selectedId}`} />}

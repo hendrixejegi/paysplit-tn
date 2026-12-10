@@ -36,6 +36,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set the Vercel project root to `client`, choose the Next.js framework preset,
+and use `npm run build`. Set `PAYSPLIT_API_URL` to your intended PaySplit API
+origin in both the Preview and Production environments. The app defaults to
+the PaySplit development API when this variable is absent.

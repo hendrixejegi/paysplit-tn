@@ -4,8 +4,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
-import { amount, dateLabel, list, minorAmount, money, record, text, unwrap } from "@/lib/dashboard";
+import { amount, list, minorAmount, money, record, text, unwrap } from "@/lib/dashboard";
 import { safeId, transaction } from "@/lib/transaction-display";
+import { destinationItems } from "@/lib/destination-data";
 import { CreateWalletButton, CreateWalletDialog } from "../dashboard/create-wallet";
 import dash from "../dashboard/dashboard.module.css";
 import { ProfileDialog } from "../dashboard/profile-dialog";
@@ -13,6 +14,9 @@ import { TransactionTable } from "../transactions/transaction-table";
 import table from "../transactions/transactions.module.css";
 import { DestinationDialog, type DestinationDetails } from "./destination-dialog";
 import { WalletOverview } from "./wallet-overview";
+import { beneficiaryHistory } from "@/lib/beneficiary-history";
+import { BeneficiaryList } from "./beneficiary-list";
+import { WalletList } from "./wallet-list";
 import { BeneficiaryOverview } from "./beneficiary-overview";
 import styles from "./destination.module.css";
 
@@ -74,9 +78,8 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
       : selected && (expandedBeneficiary || (mode && mode !== "add")) ? get(`beneficiaries/${selected}`) : null,
     get("users/me/profile"), get("notifications", { limit: 3 }), get("salary-account"),
   ]);
-  const wallets = list(walletsResponse?.data, "wallets");
   const beneficiaryList = beneficiary && !expandedBeneficiary;
-  const rows = list(listResponse.data, beneficiaryList ? "beneficiaries" : "transactions");
+  const rows = beneficiaryList ? [] : list(listResponse.data, "transactions");
   const paginated = record(listResponse.data);
   const pagination = record(paginated.pagination ?? record(paginated.data).pagination);
   const total = amount(pagination.total);
@@ -170,12 +173,8 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
             <Image src="/dashboard/VuesaxLinearAdd.svg" alt="" width={16} height={16} /> Add beneficiary
           </Link> : <CreateWalletButton compact />}
         </div>}
-        {!beneficiary && !expandedWallet && <div className={styles.walletGrid}>
-          {wallets.length ? wallets.map((wallet, index) =>
-            <WalletCard key={safeId(wallet.id) ?? index} wallet={wallet}
-              href={safeId(wallet.id) ? href({ mode: "wallet", id: safeId(wallet.id), filter: undefined, search: undefined, page: undefined }) : undefined} />)
-            : <p>{walletsResponse?.failed ? "Wallets are unavailable." : "You haven’t created any wallets yet."}</p>}
-        </div>}
+        {!beneficiary && !expandedWallet && <WalletList initialWallets={walletsResponse && !walletsResponse.failed
+          ? destinationItems(walletsResponse.data, "wallets") : undefined} />}
         <div className={expandedBeneficiary ? styles.beneficiaryLayout : undefined}>
           {expandedBeneficiary && <BeneficiaryOverview beneficiary={recipient} name={recipientName} currency={currencyOf(recipient)}
             unavailable={!selectedResponse?.data || selectedResponse.failed} />}
@@ -198,29 +197,14 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
               </nav>
             </div>}
           </header>
-          {beneficiaryList ? <div className={table.tableWrap}><table>
-            <thead><tr>{["Recipient / Entity", "Bank Name", "Account Number", "Category", "Next split", "Action"].map(label =>
-              <th scope="col" key={label}>{label}</th>)}</tr></thead>
-            <tbody>{rows.length ? rows.map((row, index) => {
-              const id = safeId(row.id);
-              const name = beneficiaryName(row);
-              return <tr key={id ?? index}>
-                <td>{name}</td><td>{text(row.bankName ?? record(row.bank).name) ?? "—"}</td><td>{masked(row)}</td>
-                <td><span className={table.category}>{categoryOf(row) ?? "—"}</span></td>
-                <td>{dateLabel(row.nextSplitDate ?? row.nextSplitAt ?? record(row.linkedRule).nextRunAt, { month: "short", day: "numeric" })}</td>
-                <td>{id && <div className={styles.rowActions}>
-                  {([["view", "View", "◉"], ["edit", "Edit", "✎"], ["remove", "Remove", "×"]] as const).map(([action, label, icon]) =>
-                    <Link key={action} href={href({ mode: action, id, ...(action === "view" ? { filter: undefined, page: undefined, search: undefined } : {}) })} scroll={false} prefetch={false}
-                      aria-label={`${label} ${name}`} title={label}><span aria-hidden="true">{icon}</span></Link>)}
-                </div>}</td>
-              </tr>;
-            }) : <tr><td colSpan={6} className={table.empty}>{listResponse.failed ? "Beneficiaries are unavailable." : "No beneficiaries to display."}</td></tr>}</tbody>
-          </table></div> : <TransactionTable key={href()} unavailable={listResponse.failed} rows={rows.map(row => {
+          {beneficiaryList ? <BeneficiaryList page={page} status={filter} search={search}
+            initial={listResponse.failed ? undefined : beneficiaryHistory(listResponse.data)} /> : <>
+            <TransactionTable key={href()} unavailable={listResponse.failed} rows={rows.map(row => {
             const entry = transaction(row);
             return { ...entry, href: entry.id ? `/transactions?type=${beneficiary ? "beneficiary" : "wallet"}&transaction=${entry.id}` : undefined };
-          })} />}
+          })} />
           <footer className={table.panelFooter}>
-            <p>{listResponse.failed ? "History unavailable" : `Showing ${rows.length}${total === undefined ? "" : ` of ${total.toLocaleString("en-NG")}`} ${beneficiaryList ? "beneficiaries" : "activity entries"}`}</p>
+            <p>{listResponse.failed ? "History unavailable" : `Showing ${rows.length}${total === undefined ? "" : ` of ${total.toLocaleString("en-NG")}`} activity entries`}</p>
             {pages > 1 && <nav aria-label="Destination pages" className={table.pagination}>
               {page > 1 && <Link aria-label="Previous page" href={href({ page: String(page - 1) })}>‹</Link>}
               {visiblePages.map((value, index) => <span key={value}>
@@ -229,7 +213,7 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
               </span>)}
               {page < pages && <Link aria-label="Next page" href={href({ page: String(page + 1) })}>›</Link>}
             </nav>}
-          </footer>
+          </footer></>}
         </section>
         </div>
       </div>
@@ -238,30 +222,4 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
         details={details} categories={categories} banks={banks} returnTo={href()} />}
     </main>
   </div>;
-}
-
-function WalletCard({ wallet, href }: { wallet: Record<string, unknown>; href?: string }) {
-  const name = text(wallet.name) ?? "Wallet";
-  const category = categoryOf(wallet);
-  const icon = /travel|vacation/i.test(category ?? "") ? "Airplane" : /emergency|health/i.test(category ?? "") ? "Health" : "Wallet";
-  const accent = text(wallet.accentColor);
-  const colors = ["green", "orange", "purple", "blue", "red", "yellow", "teal", "pink"];
-  const theme = accent && colors.includes(accent) ? accent : icon === "Airplane" ? "green" : icon === "Health" ? "orange" : "purple";
-  const currency = currencyOf(wallet);
-  const balance = minorAmount(wallet.balance);
-  const target = minorAmount(wallet.targetAmount);
-  const progress = target && target > 0
-    ? Math.max(0, amount(wallet.progressPercent) ?? (balance === undefined ? 0 : balance / target * 100)) : undefined;
-  return <article className={styles.wallet} data-theme={theme}>
-    <header><span className={styles.walletIcon}><Image src={`/dashboard/VuesaxLinear${icon}.svg`} width={26} height={26} alt="" /></span>
-      <div><h2>{name}</h2>{category && <p>{category}</p>}</div><strong>{money(balance, currency)}</strong>
-    </header>
-    <div className={styles.goal}>
-      <div><span>{target && target > 0 ? `Target: ${money(target, currency)}` : "No target amount"}</span>
-        {progress !== undefined && <strong>{Math.round(progress)}%</strong>}</div>
-      {progress !== undefined && <progress max={100} value={Math.min(progress, 100)} aria-label={`${name} target progress`} />}
-    </div>
-    <footer><span>Created: {dateLabel(wallet.createdAt)}</span>
-      {href && <Link href={href} scroll={false} prefetch={false} aria-label={`View wallet ${name}`}>View wallet →</Link>}</footer>
-  </article>;
 }

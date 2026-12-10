@@ -1,9 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { loadSetupIncome, loadSetupOptions, resolveSetupRecipient, saveSetupIncome, saveSetupRecipient, saveSetupRule } from "./setup-actions";
 import { createDashboardWallet } from "./wallet-action";
+import { useInvalidateDestinations } from "@/lib/destination-queries";
+import { parseAllocation } from "@/lib/split-rule-validation";
 import styles from "./setup-checklist.module.css";
 
 const steps = [
@@ -23,17 +27,18 @@ type Option = { id: string; name: string };
 type Choices = Awaited<ReturnType<typeof loadSetupOptions>>;
 type Income = NonNullable<Awaited<ReturnType<typeof loadSetupIncome>>["income"]>;
 
-function decimal(input: FormDataEntryValue | null) {
+function setupAmount(input: FormDataEntryValue | null, method: "fixed" | "percentage") {
   const value = String(input ?? "").trim();
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(value)) return NaN;
-  return Number(value.replaceAll(",", ""));
+  return parseAllocation(value.replaceAll(",", ""), method);
 }
 
 function Choice({ name, label, options, full, onChange }: {
   name: string; label: string; options: Option[] | null | undefined; full?: boolean; onChange?: (value: string) => void;
 }) {
+  const { register } = useFormContext<Record<string, string>>();
   return <label className={full ? styles.full : undefined}>{label}
-    <select name={name} required defaultValue="" onChange={event => onChange?.(event.target.value)}>
+    <select {...register(name, { onChange: event => onChange?.(event.target.value) })} required defaultValue="">
       <option value="" disabled>{options?.length ? "Select an option" : "No options available"}</option>
       {options?.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
     </select>
@@ -41,23 +46,27 @@ function Choice({ name, label, options, full, onChange }: {
 }
 
 function WalletFields({ categories, currency }: { categories: Option[] | null | undefined; currency: string }) {
+  const { register, unregister } = useFormContext<Record<string, string>>();
   const [noTarget, setNoTarget] = useState(false);
   const [color, setColor] = useState("green");
   return <>
-    <label>Wallet Name <input name="name" required maxLength={60} placeholder="e.g. Children school fees" /></label>
+    <label>Wallet Name <input {...register("name")} required maxLength={60} placeholder="e.g. Children school fees" /></label>
     <Choice name="categoryId" label="Select Category" options={categories} />
     <div className={styles.fieldStack}>
       <label>Budget Target Amount ({currency})
-        <input name="targetAmount" type="number" min="0.01" step="0.01" inputMode="decimal"
+        <input {...(!noTarget ? register("targetAmount") : {})} type="number" min="0.01" step="0.01" inputMode="decimal"
           required={!noTarget} disabled={noTarget} placeholder="e.g. 1500000" />
       </label>
       <label className={styles.checkbox}><input type="checkbox" checked={noTarget}
-        onChange={event => setNoTarget(event.target.checked)} /> No Targeted Amount</label>
+        onChange={event => {
+          if (event.target.checked) unregister("targetAmount");
+          setNoTarget(event.target.checked);
+        }} /> No Targeted Amount</label>
     </div>
     <label>Accent Color
       <span className={styles.colorSelect}>
         <span aria-hidden="true" style={{ backgroundColor: color }} />
-        <select name="accentColor" value={color} onChange={event => setColor(event.target.value)}>
+        <select {...register("accentColor", { onChange: event => setColor(event.target.value) })} value={color}>
           {colors.map(value => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}
         </select>
       </span>
@@ -66,6 +75,7 @@ function WalletFields({ categories, currency }: { categories: Option[] | null | 
 }
 
 function RecipientFields({ options, onResolved }: { options: Choices | undefined; onResolved: (value: boolean) => void }) {
+  const { register } = useFormContext<Record<string, string>>();
   const [bank, setBank] = useState("");
   const [number, setNumber] = useState("");
   const [lookup, setLookup] = useState<{ key: string; name?: string; error?: string }>();
@@ -100,8 +110,10 @@ function RecipientFields({ options, onResolved }: { options: Choices | undefined
     <Choice name="bankCode" label="Bank Name" options={options?.banks} full onChange={value => change(() => setBank(value))} />
     <div className={styles.fieldStack}>
       <label>Account Number (10 Digits)
-        <input name="accountNumber" inputMode="numeric" pattern="[0-9]{10}" required value={number}
-          onChange={event => change(() => setNumber(event.target.value.replace(/\D/g, "").slice(0, 10)))} />
+        <input {...register("accountNumber", {
+          setValueAs: value => String(value ?? "").replace(/\D/g, "").slice(0, 10),
+          onChange: event => change(() => setNumber(event.target.value.replace(/\D/g, "").slice(0, 10))),
+        })} inputMode="numeric" pattern="[0-9]{10}" required value={number} />
       </label>
       {ready && !current && <p role="status">Looking up account…</p>}
       {current?.name && <p className={styles.verified} role="status">{current.name} ✓</p>}
@@ -112,17 +124,18 @@ function RecipientFields({ options, onResolved }: { options: Choices | undefined
     </div>
     <Choice name="categoryId" label="Select Category" options={options?.categories} />
     <label className={styles.full}>Payment Narration / Reference Note (optional)
-      <input name="narration" maxLength={100} placeholder="e.g. payment for rent" />
+      <input {...register("narration")} maxLength={100} placeholder="e.g. payment for rent" />
     </label>
   </>;
 }
 
 function RuleFields({ options, currency }: { options: Choices | undefined; currency: string }) {
+  const { register, setValue } = useFormContext<Record<string, string>>();
   const [destination, setDestination] = useState<"wallet" | "beneficiary">(options?.wallets?.length ? "wallet" : "beneficiary");
   const [method, setMethod] = useState<"fixed" | "percentage">("fixed");
   return <>
-    <label>Rule Name<input name="name" required maxLength={80} placeholder="e.g. Rent payment" /></label>
-    <label>Priority<select name="priority" defaultValue="10">
+    <label>Rule Name<input {...register("name")} required maxLength={80} placeholder="e.g. Rent payment" /></label>
+    <label>Priority<select {...register("priority")} defaultValue="10">
       {Array.from({ length: 100 }, (_, i) => <option key={i + 1}>{i + 1}</option>)}
     </select></label>
     <fieldset className={styles.full}>
@@ -137,8 +150,10 @@ function RuleFields({ options, currency }: { options: Choices | undefined; curre
           </span>
           <span className={styles.destinationCopy}><strong>{value === "wallet" ? "Move to Wallet" : "Send to Beneficiary"}</strong>
             <small>{value === "wallet" ? "Internal budget or savings" : "External bank payout"}</small></span>
-          <input name="destinationType" type="radio" value={value} checked={value === destination} required
-            onChange={() => setDestination(value)} />
+          <input {...register("destinationType", { onChange: () => {
+            setValue("destinationId", "");
+            setDestination(value);
+          } })} type="radio" value={value} checked={value === destination} required />
         </label>)}
       </div>
     </fieldset>
@@ -148,11 +163,14 @@ function RuleFields({ options, currency }: { options: Choices | undefined; curre
       <legend>Allocation Method &amp; Value</legend>
       <div className={styles.methods}>
         {(["fixed", "percentage"] as const).map(value => <label key={value}>
-          <input className="sr-only" name="method" type="radio" value={value} checked={value === method} onChange={() => setMethod(value)} />
+          <input className="sr-only" {...register("method", { onChange: () => {
+            setValue("value", "");
+            setMethod(value);
+          } })} type="radio" value={value} checked={value === method} />
           {value === "fixed" ? `Fixed Amount (${currency})` : "Percentage (%)"}
         </label>)}
       </div>
-      <input name="value" type="number" min="0.01" max={method === "percentage" ? 100 : undefined}
+      <input {...register("value")} type="number" min="0.01" max={method === "percentage" ? 100 : undefined}
         step="0.01" required key={method} inputMode="decimal"
         aria-label={method === "fixed" ? "Fixed allocation amount" : "Allocation percentage"}
         placeholder={method === "fixed" ? "e.g. 30000" : "e.g. 20"} />
@@ -162,6 +180,16 @@ function RuleFields({ options, currency }: { options: Choices | undefined; curre
 
 export function SetupChecklist({ currency, onClose }: { currency: string; onClose: () => void }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const fields = useForm<Record<string, string>>({ shouldUnregister: true });
+  const invalidateDestinations = useInvalidateDestinations();
+  const incomeMutation = useMutation({ mutationFn: saveSetupIncome });
+  const walletMutation = useMutation({ mutationFn: createDashboardWallet });
+  const recipientMutation = useMutation({ mutationFn: saveSetupRecipient });
+  const ruleMutation = useMutation({
+    mutationFn: saveSetupRule,
+    onSuccess: result => { if (result.saved) void queryClient.invalidateQueries({ queryKey: ["split-rules"] }); },
+  });
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(0);
@@ -187,7 +215,10 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadSetupIncome(), loadSetupOptions()]).then(([salary, choices]) => {
+    Promise.all([
+      queryClient.fetchQuery({ queryKey: ["setup", "income"], queryFn: () => loadSetupIncome() }),
+      queryClient.fetchQuery({ queryKey: ["setup", "options"], queryFn: () => loadSetupOptions() }),
+    ]).then(([salary, choices]) => {
       if (!active) return;
       if (salary.expired || choices.expired) {
         window.location.replace("/api/auth/expired");
@@ -195,16 +226,18 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
       }
       setIncome(salary.income);
       setOptions(choices);
+      if (salary.error) void queryClient.invalidateQueries({ queryKey: ["setup", "income"] });
       setLoadError(salary.error ?? "");
       if (salary.income?.employerName) setStep(!choices.wallets?.length ? 1 : !choices.recipients?.length ? 2 : 3);
     }).catch(() => { if (active) setLoadError("Couldn’t load setup. Try again."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [request]);
+  }, [request, queryClient]);
 
   useEffect(() => { heading.current?.focus(); }, [step]);
 
   function move(next: number) {
+    fields.reset();
     setError("");
     setResolved(false);
     setStep(next);
@@ -216,46 +249,47 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
     router.refresh();
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const submit = (event: FormEvent<HTMLFormElement>) => fields.handleSubmit(async values => {
     if (saving) return;
     if (existing) { move(step + 1); return; }
-    const data = new FormData(event.currentTarget);
-    const salary = decimal(data.get("salary"));
-    if (step === 0 && !(salary > 0)) {
+    const data = new FormData();
+    for (const [key, value] of Object.entries(values)) if (typeof value === "string") data.set(key, value);
+    const salary = setupAmount(data.get("salary"), "fixed");
+    if (step === 0 && (!Number.isSafeInteger(salary) || salary <= 0)) {
       setError("Enter a salary greater than zero with up to two decimal places.");
       return;
     }
     if (step === 1 && data.has("targetAmount")) {
-      const target = decimal(data.get("targetAmount"));
-      if (!(target > 0)) { setError("Enter a valid budget target or select No Targeted Amount."); return; }
-      data.set("targetAmount", String(Math.round(target * 100)));
+      const target = setupAmount(data.get("targetAmount"), "fixed");
+      if (!Number.isSafeInteger(target) || target <= 0) { setError("Enter a valid budget target or select No Targeted Amount."); return; }
+      data.set("targetAmount", String(target));
     }
     setError("");
     setSaving(true);
     try {
       if (step === 0) {
-        const result = await saveSetupIncome({
-          employerName: data.get("employerName"), monthlyAmount: Math.round(salary * 100), paydayDay: Number(data.get("payday")),
+        const result = await incomeMutation.mutateAsync({
+          employerName: data.get("employerName"), monthlyAmount: salary, paydayDay: Number(data.get("payday")),
         });
         if (result.expired) { window.location.replace("/api/auth/expired"); return; }
         if (result.error) { setError(result.error); return; }
-        setIncome({ employerName: String(data.get("employerName")), salary: String(salary), payday: String(data.get("payday")) });
+        void queryClient.invalidateQueries({ queryKey: ["setup", "income"] });
+        setIncome({ employerName: String(data.get("employerName")), salary: String(salary / 100), payday: String(data.get("payday")) });
       } else if (step === 1) {
-        const result = await createDashboardWallet(data);
+        const result = await walletMutation.mutateAsync(data);
         if (result.error) { setError(result.error); return; }
         setCreatedWallet(true);
       } else if (step === 2) {
         if (!resolved) return;
-        const result = await saveSetupRecipient(Object.fromEntries(data));
+        const result = await recipientMutation.mutateAsync(Object.fromEntries(data));
         if (result.expired) { window.location.replace("/api/auth/expired"); return; }
         if (result.error) { setError(result.error); return; }
         setCreatedRecipient(true);
       } else {
-        const value = decimal(data.get("value"));
-        const result = await saveSetupRule({
+        const value = setupAmount(data.get("value"), data.get("method") === "fixed" ? "fixed" : "percentage");
+        const result = await ruleMutation.mutateAsync({
           ...Object.fromEntries(data), priority: Number(data.get("priority")),
-          value: data.get("method") === "fixed" ? Math.round(value * 100) : value,
+          value,
         });
         if (result.expired) { window.location.replace("/api/auth/expired"); return; }
         if (result.error) { setError(result.error); return; }
@@ -263,7 +297,9 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
         return;
       }
       if (step === 1 || step === 2) {
-        const updated = await loadSetupOptions();
+        void invalidateDestinations();
+        await queryClient.invalidateQueries({ queryKey: ["setup", "options"] });
+        const updated = await queryClient.fetchQuery({ queryKey: ["setup", "options"], queryFn: () => loadSetupOptions() });
         if (updated.expired) { window.location.replace("/api/auth/expired"); return; }
         setOptions(updated);
       }
@@ -273,7 +309,7 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
     } finally {
       setSaving(false);
     }
-  }
+  })(event);
 
   const optionsMissing = step === 1 && !options?.categories ||
     step === 2 && (!options?.categories || !options?.banks) || step === 3 && (!options?.wallets || !options?.recipients);
@@ -281,7 +317,7 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
   function retry() {
     setLoading(true);
     setLoadError("");
-    setRequest(request + 1);
+    void queryClient.invalidateQueries({ queryKey: ["setup"] }).then(() => setRequest(value => value + 1));
   }
 
   return <dialog ref={dialog} className={`auth-dialog ${styles.dialog}`} aria-labelledby="setup-title"
@@ -300,7 +336,7 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
         </li>)}
       </ol>
     </header>
-    <form onSubmit={submit} aria-busy={loading || saving} key={step}>
+    <FormProvider {...fields}><form onSubmit={submit} aria-busy={loading || saving} key={step}>
       <div className={styles.body}>
         <h3 ref={heading} tabIndex={-1}>{title}</h3>
         {loading ? <p role="status">Loading setup…</p> : unavailable ? <>
@@ -309,14 +345,14 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
         </> : existing ? <p>{step === 1 ? "You already have a wallet." : "You already have a recipient."} Continue to the next step.</p> :
           <fieldset className={`${styles.fields} ${step === 2 ? styles.recipientFields : ""}`} disabled={saving}>
             {step === 0 && <>
-              <label className={styles.full}>Employer<input name="employerName" required maxLength={120}
+              <label className={styles.full}>Employer<input {...fields.register("employerName")} required maxLength={120}
                 placeholder="e.g. Talent Nation" defaultValue={income?.employerName} /></label>
               <label>Monthly Salary Amount
-                <input name="salary" type="number" min="0.01" step="0.01" required inputMode="decimal"
+                <input {...fields.register("salary")} type="number" min="0.01" step="0.01" required inputMode="decimal"
                   placeholder={`${currency} 850000`} defaultValue={income?.salary} />
               </label>
               <label>Expected Payday Day of Month
-                <select name="payday" required defaultValue={income?.payday ?? ""}>
+                <select {...fields.register("payday")} required defaultValue={income?.payday ?? ""}>
                   <option value="">Select a day</option>
                   {Array.from({ length: 31 }, (_, i) => <option key={i + 1}>{i + 1}</option>)}
                 </select>
@@ -335,6 +371,6 @@ export function SetupChecklist({ currency, onClose }: { currency: string; onClos
         <button className="primary" type="submit"
           disabled={loading || unavailable || saving || (step === 2 && !existing && !resolved)}>{saving ? "Saving…" : nextLabel}</button>
       </footer>
-    </form>
+    </form></FormProvider>
   </dialog>;
 }

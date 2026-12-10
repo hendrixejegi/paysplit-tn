@@ -1,18 +1,20 @@
-.summary { display: grid; gap: 12px; padding: 24px; margin-bottom: 16px; border-radius: 20px; background: linear-gradient(#e9f6fe, #fcfdfe); }
-.figures { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 24px; align-items: start; margin-bottom: 14px; }
-.figures dt, .summary p, .legend { font-size: 14px; color: #475467; }
-.figures dd { font-size: 21px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@reference "../globals.css";
+
+.summary { @apply grid; gap: 12px; padding: 24px; margin-bottom: 16px; border-radius: 20px; background: linear-gradient(#e9f6fe, #fcfdfe); }
+.figures { @apply grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 24px; align-items: start; margin-bottom: 14px; }
+.figures dt, .summary p, .legend { font-size: 14px; @apply text-form-muted; }
+.figures dd { font-size: 21px; line-height: 1.2; @apply font-semibold; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .figures > div:first-child dd { font-size: clamp(23px, 2.2vw, 32px); }
 .figures > div:last-child dd { color: #16714a; }
-.progressLabel { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.progressLabel strong { color: #171918; }
-.progressBar { display: flex; height: 22px; overflow: hidden; border-radius: 8px; background: #edf0f2; }
-.progressBar span { flex-grow: 0; min-width: 0; background-image: repeating-linear-gradient(125deg, transparent 0 5px, #ffffff24 5px 7px); }
-.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.legend li { display: flex; align-items: center; gap: 6px; }
+.progressLabel { @apply flex justify-between; gap: 8px; @apply flex-wrap; }
+.progressLabel strong { @apply text-field-text; }
+.progressBar { @apply flex; height: 22px; overflow: hidden; border-radius: 8px; background: #edf0f2; }
+.progressBar span { flex-grow: 0; @apply min-w-0; background-image: repeating-linear-gradient(125deg, transparent 0 5px, #ffffff24 5px 7px); }
+.legend { @apply flex flex-wrap; gap: 8px 16px; }
+.legend li { @apply flex items-center; gap: 6px; }
 .legend span { width: 10px; height: 10px; border-radius: 50%; background: #cbd3da; }
-.rowActions { display: flex; gap: 4px; }
-.rowActions a { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; font-size: 18px; }
+.rowActions { @apply flex; gap: 4px; }
+.rowActions a { @apply grid place-items-center; width: 32px; height: 32px; border-radius: 8px; font-size: 18px; }
 .rowActions a:hover { background: #edf4f9; }
 .rowActions a:last-child { color: #ae3b2c; }
 .paused { display: inline-block; margin-left: 8px; padding: 2px 6px; border-radius: 6px; background: #f4efe1; color: #715018; font-size: 12px; }

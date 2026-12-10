@@ -3,15 +3,18 @@ import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { requireUser } from "@/lib/auth-server";
 import { getDashboardData } from "@/lib/dashboard-server";
-import { amount, dateLabel, emptyCashBuckets, list, minorAmount, money, needsKyc, record, text, unwrap } from "@/lib/dashboard";
+import { destinationItems } from "@/lib/destination-data";
+import { amount, dateLabel, list, minorAmount, money, needsKyc, record, text, unwrap } from "@/lib/dashboard";
+import { cashFlowData, cashFlowDate } from "@/lib/dashboard-cash-flow";
+import { DashboardCashFlow } from "./dashboard-cash-flow";
 import { Balance } from "./balance";
 import { CreateWalletButton, CreateWalletDialog } from "./create-wallet";
+import { DashboardWallets } from "./dashboard-wallets";
 import { ProfileDialog } from "./profile-dialog";
 import { OnboardingDialog } from "./onboarding-dialog";
 import styles from "./dashboard.module.css";
 
 const filters = [["all", "All Transactions"], ["wallet", "Wallets"], ["beneficiary", "Beneficiaries"]] as const;
-const readDate = (input: unknown) => typeof input === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input) ? input : undefined;
 
 export default function Dashboard({ searchParams }: PageProps<"/dashboard">) {
   return <Suspense fallback={<p role="status" className="p-8">Loading dashboard…</p>}>
@@ -24,8 +27,8 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const query = await searchParams;
   const search = text(query.search)?.slice(0, 100);
   const type = filters.find(([value]) => value === query.type)?.[0] ?? "all";
-  const from = readDate(query.from);
-  const to = readDate(query.to);
+  const from = cashFlowDate(query.from);
+  const to = cashFlowDate(query.to);
   const api = await getDashboardData(token, { search, type, from, to });
   const summary = record(unwrap(api.summary.data));
   const account = { ...record(summary.salaryAccount), ...record(unwrap(api.account.data)) };
@@ -63,18 +66,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const transactions = list(api.transactions.data, "transactions");
   const notifications = list(api.notifications.data, "notifications");
   const unread = amount(record(api.notifications.data).unreadCount ?? record(unwrap(api.notifications.data)).unreadCount ?? summary.unreadNotifications);
-  const cash = record(unwrap(api.cashFlow.data));
-  const cashTotals = record(cash.totals);
-  const dataBuckets = list(api.cashFlow.data, "buckets").map((row) => ({
-    label: text(row.label) ?? dateLabel(row.date ?? row.period ?? row.month,
-      cash.granularity === "daily" ? { month: "short", day: "numeric" } : { month: "short", year: "2-digit" }),
-    wallets: minorAmount(row.toWallets ?? row.wallets ?? row.walletAmount),
-    beneficiaries: minorAmount(row.toBeneficiaries ?? row.beneficiaries ?? row.beneficiaryAmount),
-  })).filter((row) => row.wallets !== undefined || row.beneficiaries !== undefined);
   const now = new Date();
-  const buckets = dataBuckets.length || api.cashFlow.unavailable ? dataBuckets : emptyCashBuckets(now, from, to);
-  const chartTotal = minorAmount(cashTotals.inflow ?? cash.total ?? cash.totalAmount) ??
-    (!api.cashFlow.unavailable && buckets.length > 0 && !dataBuckets.length ? 0 : undefined);
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Africa/Lagos" }).format(now));
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const accountActive = text(account.status) === "active" || Boolean(accountNumber);
@@ -181,24 +173,8 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
         </Metric>
       </div>
       <div className={styles.panels}>
-        <section className={styles.cash}>
-          <div className={styles.cashHeader}>
-            <div><h2>Salary Allocation &amp; Split Cash Flow</h2><strong>{money(chartTotal, currency)}</strong></div>
-            <div className={styles.chartControls}>
-              <span className={styles.legend}><i /> Wallets <i /> Beneficiaries</span>
-              <details className={styles.dates}>
-                <summary>{from || to ? "Custom dates" : "Last 9 months"}</summary>
-                <form action="/dashboard">
-                  {search && <input type="hidden" name="search" value={search} />}<input type="hidden" name="type" value={type} />
-                  <label>From <input type="date" name="from" defaultValue={from} max={to} /></label>
-                  <label>To <input type="date" name="to" defaultValue={to} min={from} /></label>
-                  <button type="submit">Apply</button>
-                </form>
-              </details>
-            </div>
-          </div>
-          <CashChart buckets={buckets} currency={currency} unavailable={api.cashFlow.unavailable} />
-        </section>
+        <DashboardCashFlow from={from} to={to} search={search} type={type} currency={currency}
+          initial={api.cashFlow.unavailable ? undefined : cashFlowData(api.cashFlow.data, now, from, to)} />
         <section className={styles.partition}>
           <h2>Salary Partition</h2>
           <Partition partition={partition} currency={currency} />
@@ -238,23 +214,8 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
         </section>
         <section className={styles.wallets}>
           <h2>Wallets</h2>
-          {wallets.length ? wallets.map((wallet, i) => {
-            const category = text(record(wallet.category).name ?? wallet.category) ?? "";
-            const vacation = /travel|vacation/i.test(category);
-            const emergency = /emergency|health/i.test(category);
-            const theme = vacation ? "travel" : emergency ? "emergency" : "other";
-            const icon = vacation ? "Airplane" : emergency ? "Health" : "Wallet";
-            return <div key={text(wallet.id) ?? i} className={styles.wallet} data-category={theme}>
-              <span className={styles.walletIcon}><Image src={`/dashboard/VuesaxLinear${icon}.svg`} width={27} height={27} alt="" /></span>
-              <span><strong>{text(wallet.name) ?? "Wallet"}</strong><small>{category}</small></span>
-              <span>{money(minorAmount(wallet.balance), text(wallet.currency) ?? currency)}</span>
-            </div>;
-          }) : api.wallets.unavailable ? <p className={styles.empty}>Wallets are unavailable.</p> :
-            <div className={styles.emptyState}>
-              <strong>No wallet yet</strong>
-              <p>You have no wallet to display yet. Create a wallet.</p>
-              <CreateWalletButton compact />
-            </div>}
+          <DashboardWallets currency={currency} initialWallets={api.wallets.unavailable
+            ? undefined : destinationItems(api.wallets.data, "wallets")} />
         </section>
       </div>
       <CreateWalletDialog categories={categories} />
@@ -271,35 +232,6 @@ function Metric({ label, value, children }: { label: string; value: string; chil
     <h2>{label}<Image src="/dashboard/VuesaxLinearArrowRight2.svg" width={16} height={16} alt="" /></h2>
     <strong>{value}</strong><p>{children}</p>
   </section>;
-}
-
-function CashChart({ buckets, currency, unavailable }: {
-  buckets: { label: string; wallets?: number; beneficiaries?: number }[]; currency: string; unavailable: boolean;
-}) {
-  if (!buckets.length) return <p className={styles.chartEmpty}>{unavailable ? "Cash-flow data is unavailable." : "No cash-flow data for this period."}</p>;
-  const peak = Math.max(0, ...buckets.flatMap(({ wallets, beneficiaries }) => [Math.abs(wallets ?? 0), Math.abs(beneficiaries ?? 0)]));
-  const ceiling = peak || 1;
-  const axisMoney = new Intl.NumberFormat("en-NG", { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 });
-  return <div className={styles.chartFrame}>
-    <div className={styles.axis} aria-hidden="true">
-      {[1, 2 / 3, 1 / 3, 0, -1 / 3, -2 / 3, -1].map((fraction) =>
-        <span key={fraction}>{peak || fraction === 0 ? axisMoney.format(ceiling * fraction) : ""}</span>)}
-    </div>
-    <div className={styles.chartScroll}>
-    <ul className={styles.chart} aria-label="Cash flow by period">
-      {buckets.map(({ label, wallets, beneficiaries }, i) => (
-        <li key={i} title={`${label}: Wallets ${money(wallets, currency)}, Beneficiaries ${money(beneficiaries, currency)}`}>
-          <span className="sr-only">Wallets {money(wallets, currency)}, Beneficiaries {money(beneficiaries, currency)}</span>
-          <div className={styles.bars} aria-hidden="true">
-            {Boolean(wallets) && <i className={styles.walletBar} style={{ height: `${Math.abs(wallets ?? 0) / ceiling * 46}%` }} />}
-            {Boolean(beneficiaries) && <i className={styles.beneficiaryBar} style={{ height: `${Math.abs(beneficiaries ?? 0) / ceiling * 46}%` }} />}
-          </div>
-          <span>{label}</span>
-        </li>
-      ))}
-    </ul>
-    </div>
-  </div>;
 }
 
 function Partition({ partition, currency }: { partition: Record<string, unknown>; currency: string }) {

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useForm, useWatch } from "react-hook-form";
 import Link from "next/link";
 import { savePersonalDetails } from "./profile-action";
 import styles from "./profile.module.css";
@@ -11,45 +13,48 @@ const editable: (keyof Details)[] = ["firstName", "lastName", "phoneNumber"];
 export function PersonalDetails({ details, email, namesLocked }: {
   details: Details; email: string; namesLocked: boolean;
 }) {
-  const [values, setValues] = useState(details);
   const [saved, setSaved] = useState(details);
-  const [pending, startTransition] = useTransition();
-  const [errors, setErrors] = useState<Partial<Record<keyof Details, string[]>>>({});
   const [notice, setNotice] = useState<{ success: boolean; message: string }>();
-  const dirty = editable.some((field) => values[field].trim() !== saved[field].trim());
+  const { register, control, handleSubmit, setError, clearErrors, formState: { errors, isSubmitting: pending } } =
+    useForm<Details>({ defaultValues: details });
+  const values = useWatch({ control });
+  const mutation = useMutation({ mutationFn: savePersonalDetails });
+  const dirty = editable.some(field => (!namesLocked || field === "phoneNumber") && values[field]?.trim() !== saved[field].trim());
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!dirty || pending) return;
+  const submit = (event: FormEvent<HTMLFormElement>) => handleSubmit(async fields => {
+    if (!dirty) return;
     const patch = Object.fromEntries(editable
-      .filter((field) => (!namesLocked || field === "phoneNumber") && values[field].trim() !== saved[field].trim())
-      .map((field) => [field, values[field].trim()]));
+      .filter(field => (!namesLocked || field === "phoneNumber") && fields[field].trim() !== saved[field].trim())
+      .map(field => [field, fields[field].trim()]));
     setNotice(undefined);
-    setErrors({});
-    startTransition(async () => {
-      const result = await savePersonalDetails(patch);
-      setErrors(result.fields);
+    clearErrors();
+    try {
+      const result = await mutation.mutateAsync(patch);
+      for (const field of editable) {
+        const message = result.fields[field]?.[0];
+        if (message) setError(field, { message });
+      }
       if (result.error || Object.keys(result.fields).length) {
         if (result.error) setNotice({ success: false, message: result.error });
         return;
       }
-      setSaved(values);
+      setSaved({ ...saved, ...patch });
       setNotice({ success: true, message: "Personal details saved." });
-    });
-  }
+    } catch {
+      setNotice({ success: false, message: "Couldn’t save personal details. Try again." });
+    }
+  })(event);
 
   function field(key: keyof Details, label: string, autoComplete: string) {
     return <label htmlFor={key}>
       {label}
-      <input id={key} value={values[key]} autoComplete={autoComplete} type={key === "phoneNumber" ? "tel" : "text"}
+      <input id={key} {...register(key, { onChange: () => {
+        clearErrors(key);
+        setNotice(undefined);
+      } })} autoComplete={autoComplete} type={key === "phoneNumber" ? "tel" : "text"}
         readOnly={pending || (namesLocked && key !== "phoneNumber")} maxLength={key === "phoneNumber" ? 30 : 100}
-        aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `${key}-error` : undefined}
-        onChange={(event) => {
-          setValues({ ...values, [key]: event.target.value });
-          setErrors({ ...errors, [key]: undefined });
-          setNotice(undefined);
-        }} />
-      {errors[key]?.[0] && <span id={`${key}-error`} className={styles.error} role="alert">{errors[key][0]}</span>}
+        aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `${key}-error` : undefined} />
+      {errors[key]?.message && <span id={`${key}-error`} className={styles.error} role="alert">{errors[key].message}</span>}
     </label>;
   }
 

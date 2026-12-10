@@ -21,7 +21,11 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/api/a
 }
 
 export async function POST(request: NextRequest, { params }: RouteContext<"/api/auth/[action]">) {
-  if (request.headers.get("origin") !== request.nextUrl.origin) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  // Next can use the bound server address for nextUrl when accessed through loopback.
+  const requestOrigin = host ? `${request.nextUrl.protocol}//${host}` : undefined;
+  if (!origin || (origin !== request.nextUrl.origin && origin !== requestOrigin)) {
     return invalid("This request must come from PaySplit.", 403);
   }
   const { action } = await params;

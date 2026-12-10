@@ -3,8 +3,10 @@
 import axios from "axios";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { useQueryClient } from "@tanstack/react-query";
+import { expireClientSession } from "@/lib/client-query";
 import { nigeriaIdentity, nigeriaIdentityLengths, validIdentityFile } from "@/lib/kyc-identity";
 import type { KycCountry } from "@/lib/kyc-profile";
 import shell from "../profile-basics.module.css";
@@ -20,12 +22,13 @@ const internationalMethods = [
 ] as const;
 
 export function IdentityVerification({ country }: { country: KycCountry }) {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const isNigeria = country.region === "nigeria";
   const methods = (isNigeria ? nigeriaMethods : internationalMethods)
     .filter(({ value }) => country.methods.includes(value));
   const [selected, setSelected] = useState(methods[0]?.value);
-  const [idNumber, setIdNumber] = useState("");
+  const { control, register, setValue, handleSubmit } = useForm({ defaultValues: { idNumber: "" } });
+  const idNumber = useWatch({ control, name: "idNumber" });
   const [front, setFront] = useState<File>();
   const [back, setBack] = useState<File>();
   const [error, setError] = useState("");
@@ -39,27 +42,26 @@ export function IdentityVerification({ country }: { country: KycCountry }) {
     : "";
 
   function updateIdNumber(value: string) {
-    setIdNumber(value.replace(/\D/g, "").slice(0, maxDigits));
+    setValue("idNumber", value.replace(/\D/g, "").slice(0, maxDigits));
     setError("");
   }
 
   function changeMethod(method: typeof selected) {
     setSelected(method);
-    setIdNumber("");
+    setValue("idNumber", "");
     setFront(undefined);
     setBack(undefined);
     setError("");
     setNumberTouched(false);
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  const submit = (event: FormEvent<HTMLFormElement>) => handleSubmit(async values => {
     if (busy || !selected || verified) return;
     setError("");
     let body: FormData | { method: string; idNumber: string };
     if (isNigeria) {
       setNumberTouched(true);
-      const input = nigeriaIdentity.safeParse({ method: selected, idNumber });
+      const input = nigeriaIdentity.safeParse({ method: selected, idNumber: values.idNumber });
       if (!input.success) return;
       body = input.data;
     } else {
@@ -77,12 +79,12 @@ export function IdentityVerification({ country }: { country: KycCountry }) {
     try {
       await axios.post(`/api/kyc/identity/${country.region}`, body);
       setVerified(true);
-      setIdNumber("");
+      setValue("idNumber", "");
       setFront(undefined);
       setBack(undefined);
     } catch (problem) {
       if (axios.isAxiosError(problem) && problem.response?.status === 401) {
-        router.replace("/?auth=login");
+        expireClientSession(queryClient);
         return;
       }
       setError(axios.isAxiosError(problem)
@@ -91,7 +93,7 @@ export function IdentityVerification({ country }: { country: KycCountry }) {
     } finally {
       setBusy(false);
     }
-  }
+  })(event);
 
   return <form className={shell.form} onSubmit={submit} noValidate aria-busy={busy}>
     <div>
@@ -122,7 +124,7 @@ export function IdentityVerification({ country }: { country: KycCountry }) {
               </div>
               {isNigeria ? <>
                 <label className="sr-only" htmlFor="identity-number">{shortLabel}</label>
-                <input className={styles.number} id="identity-number" inputMode="numeric" autoComplete="off"
+                <input {...register("idNumber")} className={styles.number} id="identity-number" inputMode="numeric" autoComplete="off"
                     placeholder="e.g., 22234918239" value={idNumber} maxLength={maxDigits}
                     aria-invalid={Boolean(numberError)}
                     aria-describedby={numberError ? "identity-help identity-number-error" : "identity-help"}

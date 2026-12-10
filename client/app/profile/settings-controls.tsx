@@ -1,9 +1,12 @@
 "use client";
 
 import axios from "axios";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { readQuery } from "@/lib/client-query";
 import { notificationChannels, notificationEvents, passwordChange, photoLimit, photoTypes, type NotificationSettings } from "@/lib/profile-settings";
 import { changeProfilePassword, saveNotificationSettings } from "./profile-action";
 import styles from "./profile.module.css";
@@ -105,26 +108,29 @@ const eventLabels = {
 };
 
 export function NotificationControls({ initial }: { initial: NotificationSettings | null }) {
-  const router = useRouter();
-  const [saved, setSaved] = useState(initial ?? {});
-  const [draft, setDraft] = useState(initial ?? {});
+  const client = useQueryClient();
+  const key = ["notification-preferences"] as const;
+  const { data: saved, isPending, isError, refetch } = useQuery({
+    queryKey: key, initialData: initial ?? undefined,
+    queryFn: ({ client, signal }) => readQuery<NotificationSettings>("/api/profile/notifications", client, signal),
+  });
+  const [edits, setEdits] = useState<NotificationSettings>({});
   const [channel, setChannel] = useState<(typeof notificationChannels)[number]>("push");
-  const [pending, startTransition] = useTransition();
+  const { mutateAsync, isPending: pending } = useMutation({ mutationFn: saveNotificationSettings });
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const changes: NotificationSettings = {};
   for (const key of notificationChannels) {
     for (const event of notificationEvents) {
-      const next = draft[key]?.[event] ?? false;
-      if (next !== (saved[key]?.[event] ?? false)) (changes[key] ??= {})[event] = next;
+      const next = edits[key]?.[event];
+      if (next !== undefined && next !== (saved?.[key]?.[event] ?? false)) (changes[key] ??= {})[event] = next;
     }
   }
 
-  if (!initial) return <div className={styles.card}>
-    <p role="alert">Couldn’t load your notification preferences.</p>
-    <button type="button" className={styles.outline} onClick={() => startTransition(() => router.refresh())} disabled={pending}>
-      {pending ? "Loading…" : "Retry"}
-    </button>
+  if (!saved) return <div className={styles.card}>
+    {isPending && <p role="status">Loading notification preferences…</p>}
+    {isError && <><p role="alert">Couldn’t load your notification preferences.</p>
+      <button type="button" className={styles.outline} onClick={() => void refetch()}>Retry</button></>}
   </div>;
 
   return <div className={styles.card}>
@@ -133,9 +139,10 @@ export function NotificationControls({ initial }: { initial: NotificationSetting
     </div>
     {notificationEvents.map(event => <label className={styles.switch} key={event}>
       {eventLabels[event]}
-      <input type="checkbox" role="switch" checked={draft[channel]?.[event] ?? false} disabled={pending}
+      <input type="checkbox" role="switch" checked={edits[channel]?.[event] ?? saved[channel]?.[event] ?? false} disabled={pending}
         onChange={e => {
-          setDraft({ ...draft, [channel]: { ...draft[channel], [event]: e.target.checked } });
+          const checked = e.currentTarget.checked;
+          setEdits(previous => ({ ...previous, [channel]: { ...previous[channel], [event]: checked } }));
           setMessage("");
           setError("");
         }} />
@@ -144,17 +151,23 @@ export function NotificationControls({ initial }: { initial: NotificationSetting
     {error && <p className={styles.error} role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
     <div className={styles.actions}>
-      <button type="button" className="primary" disabled={pending || !Object.keys(changes).length} onClick={() => {
+      <button type="button" className="primary" disabled={pending || !Object.keys(changes).length} onClick={async () => {
         setError("");
         setMessage("");
-        startTransition(async () => {
-          const result = await saveNotificationSettings(changes);
+        try {
+          const result = await mutateAsync(changes);
           if (result.error) setError(result.error);
           else {
-            setSaved(draft);
+            client.setQueryData<NotificationSettings>(key, current => Object.fromEntries(notificationChannels.map(channel => [
+              channel, { ...current?.[channel], ...changes[channel] },
+            ])));
+            setEdits({});
             setMessage("Notification preferences saved.");
+            void client.invalidateQueries({ queryKey: key });
           }
-        });
+        } catch {
+          setError("Couldn’t save notification preferences. Try again.");
+        }
       }}>{pending ? "Saving…" : "Save preferences"}</button>
     </div>
   </div>;
@@ -162,28 +175,38 @@ export function NotificationControls({ initial }: { initial: NotificationSetting
 
 export function PasswordControls() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [pending, startTransition] = useTransition();
+  type Fields = { currentPassword: string; newPassword: string; confirmPassword: string };
+  const { register, handleSubmit, reset, setError: setFieldError, formState: { errors, isSubmitting: pending } } =
+    useForm<Fields>({ defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" } });
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending) return;
-    const form = event.currentTarget;
-    const input = passwordChange.safeParse(Object.fromEntries(new FormData(form)));
+  const submit = (event: FormEvent<HTMLFormElement>) => handleSubmit(async values => {
+    setError("");
+    const input = passwordChange.safeParse(values);
     if (!input.success) {
-      setError(input.error.issues[0].message);
+      for (const issue of input.error.issues) setFieldError(issue.path[0] as keyof Fields, { message: issue.message });
       return;
     }
-    setError("");
-    startTransition(async () => {
+    try {
       const result = await changeProfilePassword(input.data);
       if (result.error) setError(result.error);
       else {
-        form.reset();
+        reset();
         dialog.current?.close();
         setMessage("Password changed.");
       }
-    });
+    } catch {
+      setError("Couldn’t change your password. Try again.");
+    }
+  })(event);
+
+  function field(name: keyof Fields, label: string, autoComplete: string) {
+    const error = errors[name]?.message;
+    return <label>{label}
+      <input {...register(name)} type="password" autoComplete={autoComplete} required readOnly={pending}
+        aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} />
+      {error && <span id={`${name}-error`} className={styles.error} role="alert">{error}</span>}
+    </label>;
   }
   return <div>
     <button type="button" className={styles.outline} onClick={() => {
@@ -194,15 +217,15 @@ export function PasswordControls() {
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="password-title"
       onCancel={event => { if (pending) event.preventDefault(); }}
       onClose={() => {
-        dialog.current?.querySelector("form")?.reset();
+        reset();
         setError("");
       }}>
       <h2 id="password-title">Change password</h2>
       <p>Your other sessions will end when you change your password.</p>
       <form className={styles.fields} onSubmit={submit}>
-        <label>Current password<input name="currentPassword" type="password" autoComplete="current-password" required readOnly={pending} /></label>
-        <label>New password<input name="newPassword" type="password" autoComplete="new-password" required readOnly={pending} /></label>
-        <label>Confirm new password<input name="confirmPassword" type="password" autoComplete="new-password" required readOnly={pending} /></label>
+        {field("currentPassword", "Current password", "current-password")}
+        {field("newPassword", "New password", "new-password")}
+        {field("confirmPassword", "Confirm new password", "new-password")}
         <p className={styles.muted}>Use at least eight characters with upper- and lowercase letters, a number, and a special character.</p>
         {error && <p className={styles.error} role="alert">{error}</p>}
         <div className={styles.actions}>

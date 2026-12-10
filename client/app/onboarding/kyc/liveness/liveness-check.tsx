@@ -2,11 +2,14 @@
 
 import axios from "axios";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { expireClientSession } from "@/lib/client-query";
 import { useEffect, useRef, useState } from "react";
 import shell from "../profile-basics.module.css";
 import styles from "./liveness.module.css";
 
 export function LivenessCheck() {
+  const queryClient = useQueryClient();
   const video = useRef<HTMLVideoElement>(null);
   const approval = useRef<HTMLDialogElement>(null);
   const camera = useRef<MediaStream | null>(null);
@@ -77,7 +80,7 @@ export function LivenessCheck() {
     } catch (problem) {
       if (signal?.aborted) return;
       if (axios.isAxiosError(problem) && problem.response?.status === 401) {
-        window.location.replace("/?auth=login");
+        expireClientSession(queryClient);
         return;
       }
       setError(axios.isAxiosError(problem) ? problem.response?.data?.message ?? "Couldn’t verify your selfie. Try again."

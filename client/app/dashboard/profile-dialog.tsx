@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useQueryClient } from "@tanstack/react-query";
 import { ProfileAvatar } from "../profile/profile-avatar";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +15,7 @@ export function ProfileDialog({ firstName, fullName, tier, accountNumber, accoun
   accountNumber?: string; accountName?: string; bankName?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const queryClient = useQueryClient();
   const trigger = useRef<HTMLButtonElement>(null);
   const logOutButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -53,6 +55,7 @@ export function ProfileDialog({ firstName, fullName, tier, accountNumber, accoun
         return;
       }
       dialog.current?.close();
+      queryClient.clear();
       window.location.replace("/");
     } catch {
       setError("Couldn’t sign out. Try again.");

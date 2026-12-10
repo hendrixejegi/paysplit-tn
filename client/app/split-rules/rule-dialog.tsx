@@ -1,12 +1,19 @@
 "use client";
 
 import Image from "next/image";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useForm } from "react-hook-form";
+import { money } from "@/lib/dashboard";
+import { destinationQuery } from "@/lib/destination-queries";
+import { ruleSchema, parseAllocation } from "@/lib/split-rule-validation";
 import form from "../dashboard/create-wallet.module.css";
 import choices from "../dashboard/setup-checklist.module.css";
-import { deleteRule, loadRuleDestinations, saveRule, setRuleStatus } from "./rule-actions";
+import { deleteRule, saveRule, setRuleStatus } from "./rule-actions";
 import styles from "./rule-dialog.module.css";
+
+const controlClass = "min-h-[60px] w-full min-w-0 rounded-form-control border border-field-border px-3.5 text-base text-field-text";
 
 type Option = { id: string; name: string; balance?: string };
 export type RuleDetails = {
@@ -36,70 +43,75 @@ export function RuleDialog({ mode, rule, wallets = [], beneficiaries = [], retur
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [destinationType, setDestinationType] = useState(rule?.destinationType ?? (currency || wallets.length ? "wallet" : "beneficiary"));
-  const [destinations, setDestinations] = useState<Awaited<ReturnType<typeof loadRuleDestinations>>>();
-  const [attempt, setAttempt] = useState(0);
+  const { register, handleSubmit, resetField, setError: setFieldError, formState: { errors, isSubmitting: saving } } =
+    useForm<{ name: string; priority: number; destination: string; value: string }>({
+      defaultValues: {
+        name: rule?.name ?? "", priority: rule?.priority ?? 10, destination: rule?.destinationId ?? "",
+        value: String(rule?.value ?? ""),
+      },
+    });
   const [method, setMethod] = useState(rule?.method ?? "fixed");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const nextStatus = rule?.status === "paused" ? "active" : "paused";
   const creating = mode === "add";
   const title = { add: "Create Split Rule", edit: "Edit Split Rule", status: nextStatus === "active" ? "Resume Rule" : "Pause Rule", delete: "Delete Rule" }[mode];
-  const loadedOptions = destinations?.[destinationType === "wallet" ? "wallets" : "beneficiaries"];
-  const loading = Boolean(currency && !destinations);
-  const loadFailed = loadedOptions === null;
-  const options = currency ? loadedOptions ?? [] : destinationType === "wallet" ? wallets : beneficiaries;
+  const destinations = useQuery({
+    ...destinationQuery(destinationType === "wallet" ? "wallets" : "beneficiaries"),
+    enabled: Boolean(currency),
+  });
+  const loading = Boolean(currency && destinations.isPending);
+  const loadFailed = Boolean(currency && destinations.isLoadingError);
+  const options = currency ? (destinations.data ?? []).map(option => ({
+    ...option, balance: option.balance === undefined ? undefined : money(option.balance, option.currency ?? currency),
+  })) : destinationType === "wallet" ? wallets : beneficiaries;
   const editing = mode === "add" || mode === "edit";
+  const mutation = useMutation({
+    mutationFn: async (values: unknown) => editing ? saveRule(rule?.id, values)
+      : mode === "status" ? setRuleStatus(rule!.id, nextStatus) : deleteRule(rule!.id),
+    onSuccess: result => { if (result.saved) void queryClient.invalidateQueries({ queryKey: ["split-rules"] }); },
+  });
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
     return () => element?.close();
   }, []);
-  useEffect(() => {
-    if (!currency) return;
-    let active = true;
-    loadRuleDestinations(currency).then(result => {
-      if (active) setDestinations(result);
-    }).catch(() => {
-      if (active) setDestinations({ wallets: null, beneficiaries: null });
-    });
-    return () => { active = false; };
-  }, [currency, attempt]);
   function close() {
     dialog.current?.close();
     if (onClose) onClose();
     else if (returnTo) router.replace(returnTo, { scroll: false });
   }
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving || loading || loadFailed || (mode !== "add" && !rule)) return;
-    const data = new FormData(event.currentTarget);
-    const raw = String(data.get("value") ?? "");
-    const [whole, fraction = ""] = raw.split(".");
-    const value = /^\d+(\.\d{1,2})?$/.test(raw)
-      ? method === "fixed" ? Number(whole) * 100 + Number(fraction.padEnd(2, "0")) : Number(raw) : NaN;
-    setSaving(true);
+  const submit = (event: FormEvent<HTMLFormElement>) => handleSubmit(async fields => {
+    if (loading || loadFailed || (mode !== "add" && !rule)) return;
     setError("");
+    const parsed = ruleSchema.safeParse({
+      name: fields.name, priority: fields.priority, destinationType,
+      destinationId: fields.destination, method, value: parseAllocation(fields.value, method),
+    });
+    if (editing && !parsed.success) {
+      const fieldsByPath = { name: "name", priority: "priority", destinationId: "destination", value: "value" } as const;
+      for (const issue of parsed.error.issues) {
+        const field = fieldsByPath[issue.path[0] as keyof typeof fieldsByPath];
+        if (field) setFieldError(field, { message: issue.message });
+      }
+      return;
+    }
     try {
-      const result = editing ? await saveRule(rule?.id, {
-        name: data.get("name"), priority: Number(data.get("priority")), destinationType,
-        destinationId: data.get("destination"), method, value,
-      }) : mode === "status" ? await setRuleStatus(rule!.id, nextStatus) : await deleteRule(rule!.id);
+      const result = await mutation.mutateAsync(parsed.data);
       if ("saved" in result && result.saved) close();
       else setError(result.error ?? "Couldn’t save your changes.");
     } catch (problem) {
       unstable_rethrow(problem);
       setError("Couldn’t save your changes. Try again.");
-    } finally {
-      setSaving(false);
     }
-  }
+  })(event);
   return <dialog ref={dialog} className={`auth-dialog ${form.dialog} ${styles.dialog}`} aria-labelledby="rule-dialog-title"
     aria-describedby={creating ? "rule-dialog-description" : undefined}
     onClick={event => { if (event.target === event.currentTarget && !saving) close(); }}
     onCancel={event => { event.preventDefault(); if (!saving) close(); }}>
     <header className={form.header}><h2 id="rule-dialog-title">{title}</h2>
-      {creating ? <p id="rule-dialog-description" className={styles.description}>
+      {creating ? <p id="rule-dialog-description" className="mt-1 text-sm text-form-muted">
         Configure automatic distribution of incoming funds.
       </p> : null}
       <button type="button" onClick={close} disabled={saving} aria-label="Close">
@@ -109,10 +121,11 @@ export function RuleDialog({ mode, rule, wallets = [], beneficiaries = [], retur
     <form onSubmit={submit}>
       <div className={form.body}>
         {mode !== "add" && !rule ? <p role="alert">This rule is unavailable.</p> : editing ?
-          <fieldset className={styles.fields} disabled={saving}>
+          <fieldset className="grid min-w-0 gap-5 text-sm text-form-label [&>fieldset]:min-w-0 [&_legend]:mb-1.5" disabled={saving}>
             <div className={form.fields}>
-              <label>Rule Name *<input name="name" required maxLength={80} placeholder="e.g. Rent payment" defaultValue={rule?.name} /></label>
-              <label>Priority<select name="priority" defaultValue={rule?.priority ?? 10}>
+              <label>Rule Name *<input {...register("name")} required maxLength={80} placeholder="e.g. Rent payment" defaultValue={rule?.name} />
+                {errors.name && <span role="alert">{errors.name.message}</span>}</label>
+              <label>Priority<select {...register("priority", { valueAsNumber: true })} defaultValue={rule?.priority ?? 10}>
                 {Array.from({ length: 100 }, (_, index) => index + 1).map(priority =>
                   <option key={priority} value={priority}>{priority}</option>)}
               </select></label>
@@ -132,12 +145,15 @@ export function RuleDialog({ mode, rule, wallets = [], beneficiaries = [], retur
                     <small>{type === "wallet" ? "Internal budget or savings" : "External bank payout"}</small>
                   </span>
                   <input type="radio" name="destinationType" checked={destinationType === type}
-                    value={type} onChange={() => setDestinationType(type)} />
+                    value={type} onChange={() => {
+                      resetField("destination", { defaultValue: rule?.destinationType === type ? rule.destinationId ?? "" : "" });
+                      setDestinationType(type);
+                    }} />
                 </label>)}
               </div>
             </fieldset>
-            <label className={styles.destination}>{destinationType === "wallet" ? "Select Wallet" : "Select Beneficiary"} *
-              <select key={destinationType} name="destination" required disabled={loading || loadFailed}
+            <label className="grid gap-1.5">{destinationType === "wallet" ? "Select Wallet" : "Select Beneficiary"} *
+              <select className={controlClass} key={destinationType} {...register("destination")} required disabled={loading || loadFailed}
               defaultValue={rule?.destinationType === destinationType ? rule.destinationId ?? "" : ""}>
               <option value="">{loading ? "Loading destinations…" : loadFailed ? "Destinations unavailable" :
                 options.length ? "Select an option" : destinationType === "wallet" ? "No wallets available" : "No beneficiaries available"}</option>
@@ -146,28 +162,30 @@ export function RuleDialog({ mode, rule, wallets = [], beneficiaries = [], retur
               {options.map(option => <option key={option.id} value={option.id}>
                 {option.balance ? `${option.name} (current bal: ${option.balance})` : option.name}
               </option>)}
-            </select></label>
+            </select>{errors.destination && <span role="alert">{errors.destination.message}</span>}</label>
             {loading && <span role="status">Loading wallets and beneficiaries…</span>}
             {loadFailed && <div>
               <p role="alert">Couldn’t load {destinationType === "wallet" ? "wallets" : "beneficiaries"}.</p>
-              <button type="button" className="text-link" onClick={() => {
-                setDestinations(undefined);
-                setAttempt(value => value + 1);
-              }}>Retry</button>
+              <button type="button" className="text-link" disabled={destinations.isFetching}
+                onClick={() => void destinations.refetch()}>Retry</button>
             </div>}
             <fieldset>
               <legend>Allocation Method &amp; Value *</legend>
               <div className={choices.methods}>
                 {(["fixed", "percentage"] as const).map(value => <label key={value}>
                   <input className="sr-only" type="radio" name="method" value={value}
-                    checked={method === value} onChange={() => setMethod(value)} />
+                    checked={method === value} onChange={() => {
+                      resetField("value", { defaultValue: rule?.method === value ? String(rule.value ?? "") : "" });
+                      setMethod(value);
+                    }} />
                   {value === "fixed" ? "Fixed Amount (₦)" : "Percentage (%)"}
                 </label>)}
               </div>
-              <input key={method} name="value" type="number" inputMode="decimal" min="0.01" step="0.01"
+              <input className={controlClass} key={method} {...register("value")} type="number" inputMode="decimal" min="0.01" step="0.01"
                 aria-label={method === "fixed" ? "Fixed allocation amount" : "Allocation percentage"}
                 placeholder={method === "fixed" ? "e.g. ₦30,000" : "e.g. 20"}
                 max={method === "percentage" ? 100 : undefined} required defaultValue={method === rule?.method ? rule.value : undefined} />
+              {errors.value && <p role="alert">{errors.value.message}</p>}
             </fieldset>
           </fieldset> : <p>{mode === "delete" ? `Delete ${rule?.name}?` : `${title} for ${rule?.name}?`}</p>}
         {error && <p className={form.error} role="alert">{error}</p>}

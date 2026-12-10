@@ -5,23 +5,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { backend, bearer, requireUser } from "@/lib/auth-server";
-import { list, minorAmount, money, text } from "@/lib/dashboard";
-import { safeId } from "@/lib/transaction-display";
+import { ruleSchema } from "@/lib/split-rule-validation";
 import { saveSetupRule } from "../dashboard/setup-actions";
 
 const idSchema = z.uuid();
 const statusSchema = z.enum(["active", "paused"]);
-const optionalFields = z.object({
-  name: z.string().trim().min(1).max(80),
-  priority: z.number().int().min(1).max(100),
-  destinationType: z.enum(["wallet", "beneficiary"]),
-  destinationId: idSchema,
-  method: z.enum(["fixed", "percentage"]),
-  value: z.number().positive().max(Number.MAX_SAFE_INTEGER),
-}).refine(({ method, value }) => method === "fixed" ? Number.isSafeInteger(value) : value <= 100 && Number(value.toFixed(2)) === value);
 
 export async function saveRule(id: string | undefined, values: unknown) {
-  const parsed = optionalFields.safeParse(values);
+  const parsed = ruleSchema.safeParse(values);
   if (!parsed.success) return { error: "Check the rule name, priority, destination, and allocation." };
   if (!id) {
     const result = await saveSetupRule(parsed.data);
@@ -31,30 +22,6 @@ export async function saveRule(id: string | undefined, values: unknown) {
   }
   const { destinationId, destinationType, ...fields } = parsed.data;
   return updateRule(id, { ...fields, destinationType, [destinationType === "wallet" ? "walletId" : "beneficiaryId"]: destinationId });
-}
-
-export async function loadRuleDestinations(currency: string) {
-  const { token } = await requireUser();
-  const displayCurrency = /^[A-Z]{3}$/.test(currency) ? currency : "NGN";
-  async function load(key: "wallets" | "beneficiaries") {
-    try {
-      const { data } = await backend.get(`/api/v1/${key}`, {
-        headers: bearer(token),
-        params: key === "beneficiaries" ? { limit: 100, status: "active" } : undefined,
-      });
-      return list(data, key).flatMap(row => {
-        const id = safeId(row.id);
-        const name = text(row.name ?? row.accountName);
-        const balance = key === "wallets" ? minorAmount(row.balance) : undefined;
-        return id && name ? [{ id, name, balance: balance === undefined ? undefined : money(balance, displayCurrency) }] : [];
-      });
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 401) redirect("/api/auth/expired");
-      return null;
-    }
-  }
-  const [wallets, beneficiaries] = await Promise.all([load("wallets"), load("beneficiaries")]);
-  return { wallets, beneficiaries };
 }
 
 export async function setRuleStatus(id: string, value: unknown) {

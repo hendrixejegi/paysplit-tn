@@ -1,70 +1,72 @@
+@reference "../globals.css";
+
 .overview { padding: 20px 36px; }
 .overview h1 { font-family: var(--font-arimo), Arial, sans-serif; font-size: 24px; line-height: 32px; }
-.overview nav { display: flex; gap: 8px; margin-top: 8px; color: #647084; font-size: 14px; }
+.overview nav { @apply flex; gap: 8px; margin-top: 8px; color: #647084; font-size: 14px; }
 .overview a, .actions a { color: #0874b5; }
-.layout { display: grid; grid-template-columns: minmax(0, 420fr) minmax(0, 930fr); gap: 16px; width: min(1400px, calc(100% - 40px)); margin: 0 auto; padding: 14px; border: 1px solid #e4e4e4; border-radius: 32px; background: white; }
-.sidebar { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.layout { @apply grid; grid-template-columns: minmax(0, 420fr) minmax(0, 930fr); gap: 16px; width: min(1400px, calc(100% - 40px)); margin: 0 auto; padding: 14px; border: 1px solid #e4e4e4; border-radius: 32px; background: white; }
+.sidebar { @apply grid; align-content: start; gap: 16px; @apply min-w-0; }
 .member { padding: 22px 20px 18px; border-radius: 24px; background: linear-gradient(#eaf6ff, transparent); }
-.memberHeader { display: flex; align-items: center; gap: 18px; }
+.memberHeader { @apply flex items-center; gap: 18px; }
 .memberHeader img { flex: none; border-radius: 50%; }
-.memberHeader h2 { font-size: 24px; font-weight: 500; overflow-wrap: anywhere; }
+.memberHeader h2 { font-size: 24px; @apply font-medium; overflow-wrap: anywhere; }
 .muted { color: #526074; font-size: 14px; }
-.meta { display: grid; gap: 12px; margin-block: 22px 16px; padding-top: 20px; border-top: 1px solid #e4e4e4; }
-.meta > div { display: flex; justify-content: space-between; gap: 12px; }
+.meta { @apply grid; gap: 12px; margin-block: 22px 16px; padding-top: 20px; border-top: 1px solid #e4e4e4; }
+.meta > div { @apply flex justify-between; gap: 12px; }
 .meta dt { color: #526074; }
 .meta dd { text-align: right; overflow-wrap: anywhere; }
-.outline { min-height: 40px; padding: 6px 16px; border: 1px solid #86bde1; border-radius: 12px; color: #0874b5; }
+.outline { min-height: 40px; padding: 6px 16px; border: 1px solid #86bde1; @apply rounded-form-control; color: #0874b5; }
 .outline:disabled { opacity: .7; }
-.member .outline { width: 100%; min-height: 54px; }
-.sidePanel, .settings { align-self: start; min-width: 0; padding: 8px; border: 1px solid #e4e4e4; border-radius: 24px; background: #f9f9f9; }
-.sidePanel h2, .settings h2 { padding: 12px 16px 10px; font-size: 17px; font-weight: 500; }
+.member .outline { @apply w-full; min-height: 54px; }
+.sidePanel, .settings { align-self: start; @apply min-w-0; padding: 8px; border: 1px solid #e4e4e4; border-radius: 24px; background: #f9f9f9; }
+.sidePanel h2, .settings h2 { padding: 12px 16px 10px; font-size: 17px; @apply font-medium; }
 .settings section + section, .sidePanel section + section { margin-top: 8px; }
 .settings section + section { margin-top: 10px; }
 .settings h2 { padding: 8px 16px 16px; }
-.card { min-width: 0; padding: 14px; border: 1px solid #e4e4e4; border-radius: 16px; background: white; }
+.card { @apply min-w-0; padding: 14px; border: 1px solid #e4e4e4; border-radius: 16px; background: white; }
 .settings .card { padding: 14px; border-radius: 20px; }
 .card dt { margin-top: 6px; color: #526074; font-size: 13px; }
 .card dt:first-child { margin-top: 0; }
 .card dd { overflow-wrap: anywhere; }
 .number { font-size: clamp(24px, 3vw, 36px); }
-.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
-.fields label { display: grid; align-content: start; gap: 6px; color: #344054; font-size: 14px; }
-.fields input { width: 100%; min-height: 52px; border-radius: 10px; border: 1px solid #d0d5dd; padding-inline: 12px; color: #171918; font-size: 16px; }
+.fields { @apply grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+.fields label { @apply grid; align-content: start; gap: 6px; @apply text-form-label; font-size: 14px; }
+.fields input { @apply w-full; min-height: 52px; border-radius: 10px; border: 1px solid #d0d5dd; padding-inline: 12px; @apply text-field-text; font-size: 16px; }
 .fields input[readonly] { background: #fafbfc; color: #526074; }
 .fields input[aria-invalid="true"] { border-color: #b42318; }
 .settings .fields { row-gap: 10px; column-gap: 20px; }
-.settings .fields input { min-height: 60px; border-color: #e4e4e4; border-radius: 12px; }
+.settings .fields input { min-height: 60px; border-color: #e4e4e4; @apply rounded-form-control; }
 .settings .fields input[readonly] { background: white; color: #647084; }
 .settings .fields input[aria-invalid="true"] { border-color: #b42318; }
-.inputGroup { display: flex; align-items: stretch; min-width: 0; border: 1px solid #e4e4e4; border-radius: 12px; }
-.inputGroup > span { display: grid; place-items: center; padding-inline: 14px; border-right: 1px solid #e4e4e4; }
-.settings .fields .inputGroup input { min-width: 0; min-height: 58px; border: 0; border-radius: 0 11px 11px 0; }
+.inputGroup { @apply flex; align-items: stretch; @apply min-w-0; border: 1px solid #e4e4e4; @apply rounded-form-control; }
+.inputGroup > span { @apply grid place-items-center; padding-inline: 14px; border-right: 1px solid #e4e4e4; }
+.settings .fields .inputGroup input { @apply min-w-0; min-height: 58px; border: 0; border-radius: 0 11px 11px 0; }
 .full { grid-column: 1 / -1; }
-.actions { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-top: 16px; }
+.actions { @apply flex; gap: 16px; @apply flex-wrap items-center; justify-content: flex-end; margin-top: 16px; }
 .actions button { padding: 0 16px; min-height: 42px; }
 .panelActions { margin: 8px 0 0; padding-inline: 14px; }
 .card > .muted, .error, .success { margin-top: 8px; }
 .error { color: #b42318; }
 .success { color: #146943; }
-.channels { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 12px; background: #f7f7f7; }
+.channels { @apply inline-flex flex-wrap; gap: 4px; padding: 4px; margin-bottom: 12px; @apply rounded-form-control; background: #f7f7f7; }
 .channels button { border-radius: 8px; color: #526074; font-size: 14px; padding: 6px 10px; }
 .channels button[aria-pressed="true"] { background: #e9f5fd; color: #0874b5; }
-.switch { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 43px; }
+.switch { @apply flex justify-between items-center; gap: 12px; min-height: 43px; }
 .switch input { appearance: none; flex: none; width: 42px; height: 22px; border: 1px solid #d5d9de; border-radius: 20px; background: #e9ebee; padding: 1px; cursor: pointer; }
-.switch input::before { content: ""; display: block; width: 18px; height: 18px; border-radius: 50%; background: white; box-shadow: 0 1px 2px #10182826; }
+.switch input::before { content: ""; @apply block; width: 18px; height: 18px; border-radius: 50%; background: white; box-shadow: 0 1px 2px #10182826; }
 .switch input:checked { background: #2da6e8; border-color: #2da6e8; }
 .switch input:checked::before { transform: translateX(20px); }
-.controls { display: grid; gap: 8px; }
+.controls { @apply grid; gap: 8px; }
 .dialog { position: fixed; inset: 0; margin: auto; width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 20px; border: 1px solid #e4e4e4; border-radius: 20px; background: white; }
 .dialog::backdrop { background: #10182866; }
 .dialog .fields { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
-.dialog h2 { font-size: 20px; font-weight: 600; }
-.security { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
-.wallets { display: grid; gap: 4px; }
-.wallets li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: #f4edff; }
+.dialog h2 { font-size: 20px; @apply font-semibold; }
+.security { @apply flex; gap: 10px; @apply justify-between items-center; }
+.wallets { @apply grid; gap: 4px; }
+.wallets li { @apply flex justify-between; gap: 12px; @apply items-center; padding: 12px 14px; border-radius: 14px; background: #f4edff; }
 .wallets li[data-theme="travel"] { background: #e9fbed; }
 .wallets li[data-theme="emergency"] { background: #ffede6; }
-.wallets small { display: block; color: #526074; }
+.wallets small { @apply block; color: #526074; }
 @media (max-width: 880px) {
   .overview { padding-inline: 20px; }
   .layout { grid-template-columns: minmax(0, 1fr); width: calc(100% - 32px); }
