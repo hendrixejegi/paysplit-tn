@@ -57,7 +57,7 @@ function CashChart({ buckets, currency, unavailable }: {
         <span key={fraction}>{peak || fraction === 0 ? axisMoney.format(ceiling * fraction) : ""}</span>)}
     </div>
     <div className={styles.chartScroll}>
-    <ul className={styles.chart} aria-label="Cash flow by period">
+    <ul className={styles.chart} data-dense={buckets.length > 9} aria-label="Cash flow by period">
       {buckets.map(({ label, wallets, beneficiaries }, i) => (
         <li key={i} title={`${label}: Wallets ${money(wallets, currency)}, Beneficiaries ${money(beneficiaries, currency)}`}>
           <span className="sr-only">Wallets {money(wallets, currency)}, Beneficiaries {money(beneficiaries, currency)}</span>
@@ -65,7 +65,7 @@ function CashChart({ buckets, currency, unavailable }: {
             {Boolean(wallets) && <i className={styles.walletBar} style={{ height: `${Math.abs(wallets ?? 0) / ceiling * 46}%` }} />}
             {Boolean(beneficiaries) && <i className={styles.beneficiaryBar} style={{ height: `${Math.abs(beneficiaries ?? 0) / ceiling * 46}%` }} />}
           </div>
-          <span>{label}</span>
+          <span className={styles.periodLabel} title={label}>{label}</span>
         </li>
       ))}
     </ul>

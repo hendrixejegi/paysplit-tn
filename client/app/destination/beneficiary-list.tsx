@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Image from "next/image";
 import Link from "next/link";
 import type { beneficiaryHistory } from "@/lib/beneficiary-history";
 import { readQuery } from "@/lib/client-query";
@@ -8,6 +9,22 @@ import table from "../transactions/transactions.module.css";
 import styles from "./destination.module.css";
 
 type History = ReturnType<typeof beneficiaryHistory>;
+const actions = [["view", "View"], ["edit", "Edit"], ["remove", "Remove"]] as const;
+
+function ActionIcon({ action }: { action: (typeof actions)[number][0] }) {
+  if (action === "view") {
+    return <Image src="/dashboard/VuesaxLinearEye.svg" width={18} height={18} alt="" />;
+  }
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {action === "edit" ? <>
+      <path d="M11 4H8a5 5 0 0 0-5 5v7a5 5 0 0 0 5 5h7a5 5 0 0 0 5-5v-3" />
+      <path d="m10 13-.6 3.1 3.1-.6 7.6-7.6a2.2 2.2 0 0 0-3.1-3.1L10 13ZM15.8 6.7l3.1 3.1" />
+    </> : <>
+      <path d="M3 6h18M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v6m4-6v6" />
+    </>}
+  </svg>;
+}
 
 export function BeneficiaryList({ initial, page, status, search }: {
   initial?: History; page: number; status: string; search?: string;
@@ -39,14 +56,14 @@ export function BeneficiaryList({ initial, page, status, search }: {
   return <>
     <div className={table.tableWrap}><table>
       <thead><tr>{["Recipient / Entity", "Bank Name", "Account Number", "Category", "Next split", "Action"].map(label =>
-        <th scope="col" key={label}>{label}</th>)}</tr></thead>
+        <th scope="col" key={label} className={label === "Action" ? styles.actionColumn : undefined}>{label}</th>)}</tr></thead>
       <tbody>{rows.length ? rows.map((row, index) => <tr key={row.id ?? index}>
         <td>{row.name}</td><td>{row.bank}</td><td>{row.account}</td>
-        <td><span className={table.category}>{row.category}</span></td><td>{row.nextSplit}</td>
+        <td><span className={table.category}>{row.category}</span></td><td className={styles.nextSplit}>{row.nextSplit}</td>
         <td>{row.id && <div className={styles.rowActions}>
-          {([["view", "View", "◉"], ["edit", "Edit", "✎"], ["remove", "Remove", "×"]] as const).map(([action, label, icon]) =>
+          {actions.map(([action, label]) =>
             <Link key={action} href={href(page, action, row.id)} scroll={false} prefetch={false}
-              aria-label={`${label} ${row.name}`} title={label}><span aria-hidden="true">{icon}</span></Link>)}
+              aria-label={`${label} ${row.name}`} title={label}><ActionIcon action={action} /></Link>)}
         </div>}</td>
       </tr>) : <tr><td colSpan={6} className={table.empty}>
         {isPending ? <span role="status">Loading beneficiaries…</span>

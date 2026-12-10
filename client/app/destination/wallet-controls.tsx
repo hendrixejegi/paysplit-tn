@@ -20,8 +20,14 @@ function showWalletDialog(id: string) {
   if (dialog && !dialog.open) dialog.showModal();
 }
 
-export function WalletRuleButton() {
-  return <button type="button" onClick={() => showWalletDialog("wallet-rule-dialog")}>Reconfigure Rule</button>;
+export function WalletRuleButton({ icon = false }: { icon?: boolean }) {
+  return <button type="button" onClick={() => showWalletDialog("wallet-rule-dialog")}>
+    {icon && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 4v6h6M4.5 10a8 8 0 1 1 .8 7" />
+    </svg>}
+    Reconfigure Rule
+  </button>;
 }
 
 function numberValue(input: FormDataEntryValue | null, kobo: boolean) {

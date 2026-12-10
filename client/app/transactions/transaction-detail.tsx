@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
-import { csvUrl } from "./transaction-table";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { readQuery } from "@/lib/client-query";
+import { csvUrl } from "@/lib/transaction-csv";
 import styles from "./transactions.module.css";
 
 export type Receipt = {
@@ -16,11 +18,33 @@ export type Receipt = {
   reference: string;
 };
 
-export function TransactionDetail({ receipt, returnTo, triggerId }: {
-  receipt: Receipt | null; returnTo: string; triggerId: string;
+export function TransactionDetailTrigger({ transactionId, label, className, children }: {
+  transactionId: string; label: string; className?: string; children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return <>
+    <button ref={trigger} id={`transaction-${transactionId}`} type="button" className={className}
+      aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)}>{children}</button>
+    {open && <TransactionDetail transactionId={transactionId} onDismiss={() => {
+      setOpen(false);
+      trigger.current?.focus();
+    }} />}
+  </>;
+}
+
+export function TransactionDetail({ receipt: initialReceipt, transactionId, returnTo, triggerId, onDismiss }: {
+  receipt?: Receipt | null; transactionId?: string; returnTo?: string; triggerId?: string; onDismiss?: () => void;
 }) {
   const router = useRouter();
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const query = useQuery({
+    queryKey: ["transaction-detail", transactionId],
+    enabled: Boolean(transactionId),
+    queryFn: ({ client, signal }) => readQuery<Receipt>(`/api/transaction-detail/${transactionId}`, client, signal),
+  });
+  const receipt = query.data ?? initialReceipt;
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -29,8 +53,9 @@ export function TransactionDetail({ receipt, returnTo, triggerId }: {
 
   function close() {
     dialog.current?.close();
-    document.getElementById(triggerId)?.focus();
-    router.replace(returnTo, { scroll: false });
+    if (triggerId) document.getElementById(triggerId)?.focus();
+    if (returnTo) router.replace(returnTo, { scroll: false });
+    onDismiss?.();
   }
 
   const lines = receipt ? [
@@ -43,10 +68,10 @@ export function TransactionDetail({ receipt, returnTo, triggerId }: {
     ["Amount", receipt.amount], ["Status", receipt.status], ...lines,
   ];
 
-  return <dialog ref={dialog} className={`auth-dialog ${styles.dialog}`} aria-labelledby="transaction-detail-title"
+  return <dialog ref={dialog} className={`auth-dialog ${styles.dialog}`} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); close(); }}>
     <header className={styles.dialogHeader}>
-      <h2 id="transaction-detail-title">Transaction Details</h2>
+      <h2 id={titleId}>Transaction Details</h2>
       <button type="button" onClick={close} aria-label="Close transaction details">
         <Image src="/auth/1-imgXClose.svg" width={24} height={24} alt="" />
       </button>
@@ -59,7 +84,10 @@ export function TransactionDetail({ receipt, returnTo, triggerId }: {
           <span className={styles.status} data-status={receipt.status.toLowerCase()}>{receipt.status}</span>
         </div>
         <dl>{lines.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      </> : <p role="alert">Transaction details are unavailable.</p>}
+      </> : transactionId && query.isPending ? <p role="status">Loading transaction details…</p> : <>
+        <p role="alert">Transaction details are unavailable.</p>
+        {transactionId && <button type="button" onClick={() => void query.refetch()}>Retry</button>}
+      </>}
     </div>
     {csv && <footer className={styles.dialogFooter}>
       <a href={csvUrl(csv)} download="paysplit-transaction.csv">

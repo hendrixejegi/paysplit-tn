@@ -7,6 +7,17 @@ const timestamp = (value: unknown) => dateLabel(value, {
   month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true,
 });
 
+export function transactionDestination(row: Record<string, unknown>, walletName?: string) {
+  const destination = record(row.destination);
+  const wallet = record(row.wallet ?? destination.wallet);
+  const recipient = record(row.beneficiary ?? row.recipient ?? destination.beneficiary);
+  const rule = record(row.splitRule ?? row.rule);
+  return [row.destinationName, destination.name, destination.accountName, row.walletName, wallet.name,
+    row.beneficiaryName, row.recipientName, recipient.name, recipient.accountName, row.accountName,
+    row.destination, walletName, row.ruleName, row.splitRuleName, rule.name, row.narration]
+    .map(value => text(value)?.trim()).find(Boolean);
+}
+
 export function transaction(row: Record<string, unknown>): TransactionRow {
   const destination = record(row.destination);
   const type = text(row.destinationType ?? destination.type ?? row.type)?.toLowerCase();
@@ -17,7 +28,7 @@ export function transaction(row: Record<string, unknown>): TransactionRow {
   return {
     id: safeId(row.id ?? row.transactionId),
     reference: text(row.settlementReference ?? row.reference) ?? "—",
-    destination: text(row.destinationName ?? destination.name ?? row.recipientName ?? row.accountName ?? row.destination ?? row.narration) ?? "—",
+    destination: transactionDestination(row) ?? "—",
     category: text(record(row.category).name ?? row.categoryName ?? row.category) ?? "—",
     date: timestamp(row.timestamp ?? row.date ?? row.createdAt),
     status: label(row.status),

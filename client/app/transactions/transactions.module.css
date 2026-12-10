@@ -38,6 +38,25 @@
 .amount { @apply whitespace-nowrap; font-variant-numeric: tabular-nums; }
 .rowAction { @apply grid place-items-center; width: 30px; height: 30px; border-radius: 8px; }
 .rowAction:hover { background: #edf4f9; }
+.referenceAction { @apply block w-full truncate text-left; }
+.referenceAction:hover { color: #0874b5; text-decoration: underline; }
+.transferHistory table { min-width: 550px; table-layout: fixed; font-size: 12px; }
+.transferHistory th, .transferHistory td { padding: 8px 5px; }
+.transferHistory th:first-child { width: 30px; }
+.transferHistory th:nth-child(2) { width: 19%; }
+.transferHistory th:nth-child(3) { width: 21%; }
+.transferHistory th:nth-child(4) { width: 13%; }
+.transferHistory th:nth-child(5) { width: 14%; }
+.transferHistory th:nth-child(6) { width: 12%; }
+.transferHistory th:last-child { width: 32px; }
+.transferHistory td:nth-child(4), .transferHistory td:nth-child(5),
+.transferHistory .destination > span:last-child { @apply truncate; }
+.transferHistory .destination { gap: 5px; }
+.transferHistory .destinationIcon { flex: none; }
+.transferHistory .category, .transferHistory .status { font-size: 11px; padding-inline: 4px; }
+.transferHistory .amount { @apply whitespace-nowrap; }
+.transferHistory .rowAction { width: 24px; height: 24px; }
+.exportAction img { filter: brightness(0); }
 .tableWrap .empty { padding: 36px 12px; @apply text-center text-form-muted; }
 .panelFooter { padding: 14px 10px 4px; font-size: 14px; color: #596575; }
 .pagination, .pagination > span { @apply flex items-center; gap: 3px; }

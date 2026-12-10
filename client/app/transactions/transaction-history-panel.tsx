@@ -12,10 +12,9 @@ type History = ReturnType<typeof transactionHistory>;
 export function TransactionHistoryPanel({ params, page, initialHistory }: {
   params: string; page: number; initialHistory?: History;
 }) {
-  function href(nextPage: number, id?: string) {
+  function href(nextPage: number) {
     const query = new URLSearchParams(params);
     if (nextPage > 1) query.set("page", String(nextPage));
-    if (id) query.set("transaction", id);
     return query.size ? `/transactions?${query}` : "/transactions";
   }
 
@@ -32,7 +31,7 @@ export function TransactionHistoryPanel({ params, page, initialHistory }: {
   const visible = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pages])]
     .filter(value => value >= 1 && value <= pages).sort((a, b) => a - b);
   return <>
-    <TransactionTable key={href(page)} rows={rows.map(row => ({ ...row, href: row.id ? href(page, row.id) : undefined }))}
+    <TransactionTable key={href(page)} rows={rows}
       unavailable={isError && !data} />
     <footer className={styles.panelFooter}>
       {isError && !data ? <button type="button" onClick={() => void refetch()}>Retry loading history</button>

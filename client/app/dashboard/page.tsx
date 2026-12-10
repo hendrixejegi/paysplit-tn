@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense, type CSSProperties } from "react";
+import { Suspense } from "react";
+import { TransactionDetailTrigger } from "../transactions/transaction-detail";
+import { safeId, transactionDestination } from "@/lib/transaction-display";
+import { transactionParams } from "@/lib/transaction-filters";
 import { requireUser } from "@/lib/auth-server";
 import { getDashboardData } from "@/lib/dashboard-server";
 import { destinationItems } from "@/lib/destination-data";
@@ -51,6 +54,7 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
   const next = record(summary.nextSplitRun ?? summary.nextSplit);
   const partition = record(summary.partition ?? summary.salaryPartition);
   const walletRows = list(api.wallets.data, "wallets");
+  const walletNames = new Map(walletRows.map(wallet => [safeId(wallet.id), text(wallet.name)]));
   const wallets = walletRows.slice(0, 3);
   const activeWalletCount = amount(walletsTotal.activeCount);
   const targetWalletCount = amount(walletsTotal.withTargetCount ?? walletsTotal.targetCount);
@@ -64,6 +68,12 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
     return id && name ? [{ id, name }] : [];
   });
   const transactions = list(api.transactions.data, "transactions");
+  const transactionPayload = record(api.transactions.data);
+  const transactionTotal = amount(record(transactionPayload.pagination ?? record(transactionPayload.data).pagination).total);
+  function ledgerHref() {
+    const params = transactionParams({ type, search, from, to, status: undefined, direction: undefined });
+    return params.size ? `/transactions?${params}` : "/transactions";
+  }
   const notifications = list(api.notifications.data, "notifications");
   const unread = amount(record(api.notifications.data).unreadCount ?? record(unwrap(api.notifications.data)).unreadCount ?? summary.unreadNotifications);
   const now = new Date();
@@ -175,13 +185,16 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
       <div className={styles.panels}>
         <DashboardCashFlow from={from} to={to} search={search} type={type} currency={currency}
           initial={api.cashFlow.unavailable ? undefined : cashFlowData(api.cashFlow.data, now, from, to)} />
-        <section className={styles.partition}>
-          <h2>Salary Partition</h2>
+        <section className={styles.partition} aria-labelledby="salary-partition-title">
+          <header className={styles.partitionHeader}>
+            <h2 id="salary-partition-title">Salary Partition</h2>
+            <Link href="/split-rules">See rules <span className={styles.partitionChevron} aria-hidden="true" /></Link>
+          </header>
           <Partition partition={partition} currency={currency} />
         </section>
-        <section className={styles.activity}>
+        <section className={styles.activity} aria-labelledby="recent-activity-title">
           <div className={styles.activityHeader}>
-            <h2>Recent Activity &amp; Splits</h2>
+            <h2 id="recent-activity-title">Recent Activity &amp; Splits</h2>
             <form action="/dashboard" className={styles.search}>
               <Image src="/dashboard/VuesaxLinearSearchNormal.svg" width={20} height={20} alt="" />
               <input aria-label="Search recent activity" id="activity-search" name="search" placeholder="Search" defaultValue={search} maxLength={100} />
@@ -193,16 +206,26 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
             </nav>
           </div>
           <div className={styles.tableWrap}>
-            <table><thead><tr>{["Destination / Rule", "Category", "Date", "Status", "Amount"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+            <table><thead><tr>{["Destination / Rule", "Category", "Date", "Status", "Amount"].map(label => <th scope="col" key={label}>{label}</th>)}<th scope="col"><span className="sr-only">Details</span></th></tr></thead>
               <tbody>{transactions.length ? transactions.map((row, i) => {
                 const status = text(row.status);
+                const destination = record(row.destination);
+                const destinationType = text(row.destinationType ?? destination.type ?? row.type)?.toLowerCase();
+                const walletId = safeId(row.walletId ?? destination.walletId ?? record(row.wallet).id
+                  ?? (destinationType === "wallet" ? row.destinationId ?? destination.id : undefined));
+                const name = transactionDestination(row, walletId ? walletNames.get(walletId) : undefined);
+                const id = safeId(row.id ?? row.transactionId);
+                const value = minorAmount(row.signedAmount ?? row.amount);
                 return <tr key={text(row.id ?? row.reference) ?? i}>
-                  <td><span className={styles.destination}><Image src="/dashboard/MoreOptions.svg" width={14} height={14} alt="" />{text(row.destinationName ?? row.destination ?? row.ruleName ?? row.narration) ?? "—"}</span></td>
-                  <td>{text(record(row.category).name) ?? humanize(text(row.category) ?? "—")}</td><td>{dateLabel(row.date ?? row.createdAt)}</td>
+                  <td><span className={styles.destination}><Image src="/dashboard/MoreOptions.svg" width={14} height={14} alt="" />{name ?? "—"}</span></td>
+                  <td><span className={styles.activityCategory}>{text(record(row.category).name ?? row.categoryName) ?? humanize(text(row.category) ?? "—")}</span></td><td>{dateLabel(row.date ?? row.timestamp ?? row.createdAt)}</td>
                   <td><span className={styles.transactionStatus} data-status={status?.toLowerCase()}>{humanize(status ?? "—")}</span></td>
-                  <td>{money(minorAmount(row.signedAmount ?? row.amount), text(row.currency) ?? currency)}</td>
+                  <td className={styles.activityAmount}>{value !== undefined && value > 0 ? "+" : ""}{money(value, text(row.currency) ?? currency)}</td>
+                  <td>{id && <TransactionDetailTrigger className={styles.activityDetail} transactionId={id} label={`View transaction details for ${name ?? text(row.reference) ?? id}`}>
+                    <Image src="/dashboard/VuesaxLinearArrowRight2.svg" width={14} height={14} alt="" />
+                  </TransactionDetailTrigger>}</td>
                 </tr>;
-              }) : <tr><td colSpan={5} className={styles.empty}>
+              }) : <tr><td colSpan={6} className={styles.empty}>
                 {api.transactions.unavailable ? "Recent activity is unavailable." : <div className={styles.emptyState}>
                   <strong>{search || type !== "all" ? "No matching activity" : "No activity yet"}</strong>
                   <p>{search || type !== "all" ? "Try another search or filter." : "Activities will be displayed here."}</p>
@@ -210,10 +233,20 @@ async function DashboardContent({ searchParams }: Pick<PageProps<"/dashboard">, 
               </td></tr>}</tbody>
             </table>
           </div>
-          {transactions.length > 0 && <p className={styles.activityFooter}>Showing {transactions.length} recent {transactions.length === 1 ? "entry" : "entries"}</p>}
+          <footer className={styles.activityFooter}>
+            <span>{transactions.length > 0 && `Showing ${transactions.length}${transactionTotal === undefined ? "" : ` of ${transactionTotal}`} activity ${transactionTotal === 1 || (transactionTotal === undefined && transactions.length === 1) ? "entry" : "entries"}`}</span>
+            <Link href={ledgerHref()}>
+              View Full Ledger <span className={styles.partitionChevron} aria-hidden="true" />
+            </Link>
+          </footer>
         </section>
-        <section className={styles.wallets}>
-          <h2>Wallets</h2>
+        <section className={styles.wallets} aria-labelledby="dashboard-wallets-title">
+          <header className={styles.walletsHeader}>
+            <h2 id="dashboard-wallets-title">Wallets</h2>
+            <Link href="/destination" aria-label="View all wallets">
+              <Image src="/dashboard/VuesaxLinearArrowRight2.svg" width={16} height={16} alt="" />
+            </Link>
+          </header>
           <DashboardWallets currency={currency} initialWallets={api.wallets.unavailable
             ? undefined : destinationItems(api.wallets.data, "wallets")} />
         </section>
@@ -242,15 +275,35 @@ function Partition({ partition, currency }: { partition: Record<string, unknown>
     ? Math.max(0, remaining) + Math.max(0, wallets) + Math.max(0, beneficiaries) : 0;
   const walletPercent = total > 0 ? Math.max(0, wallets ?? 0) / total * 100 : 0;
   const beneficiaryPercent = total > 0 ? Math.max(0, beneficiaries ?? 0) / total * 100 : 0;
+  const segments = [
+    { size: beneficiaryPercent, start: 0, className: styles.beneficiaryArc },
+    { size: walletPercent, start: 100 - walletPercent, className: styles.walletArc },
+  ];
   return <div className={styles.partitionBody}>
-    <div className={styles.gauge} style={{ "--beneficiaries": `${beneficiaryPercent}%`, "--wallet-start": `${100 - walletPercent}%` } as CSSProperties}>
+    <div className={styles.gauge}>
+      <svg className={styles.partitionRing} viewBox="0 0 200 200" aria-hidden="true">
+        <circle className={styles.partitionTrack} cx="100" cy="100" r="94" />
+        <circle className={styles.partitionGuide} cx="100" cy="100" r="79" />
+        {segments.filter(({ size }) => size > 0).map(({ size, start, className }) => {
+          const inset = size < 100 ? Math.min(1.1, size / 3) : 0;
+          return <circle key={className} className={className} cx="100" cy="100" r="94" pathLength="100"
+            transform="rotate(-90 100 100)" strokeDasharray={`${size - inset * 2} 100`}
+            strokeDashoffset={-(start + inset)} />;
+        })}
+      </svg>
       <div><small>Salary Remaining</small><strong>{money(remaining, currency)}</strong>
-        {total > 0 && <span>{Math.round(Math.max(0, remaining ?? 0) / total * 100)}% left</span>}
+        {total > 0 && <span>{Math.round(Math.max(0, remaining ?? 0) / total * 100)}% Left</span>}
       </div>
     </div>
     <div className={styles.partitionBreakdown}>
-      <p><strong>{money(wallets ?? 0, currency)}</strong><small>Wallets</small></p>
-      <p><strong>{money(beneficiaries ?? 0, currency)}</strong><small>Beneficiaries</small></p>
+      <Link href="/destination">
+        <span><strong>{money(wallets ?? 0, currency)}</strong><small>Wallets</small></span>
+        <span className={styles.partitionChevron} aria-hidden="true" />
+      </Link>
+      <Link href="/destination?tab=beneficiary">
+        <span><strong>{money(beneficiaries ?? 0, currency)}</strong><small>Beneficiaries</small></span>
+        <span className={styles.partitionChevron} aria-hidden="true" />
+      </Link>
     </div>
   </div>;
 }

@@ -26,10 +26,12 @@
 .goal progress::-moz-progress-bar { background: #171918; border-radius: 8px; }
 .wallet footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e4e4e4; }
 .wallet footer a { @apply text-field-text font-semibold; }
-.rowActions { @apply flex items-center; gap: 4px; }
-.rowActions a { @apply grid place-items-center; min-width: 30px; min-height: 30px; border-radius: 8px; font-size: 18px; }
+.actionColumn { @apply text-right; }
+.nextSplit { @apply whitespace-nowrap font-semibold; }
+.rowActions { @apply flex items-center justify-end; gap: 2px; color: #171918; }
+.rowActions a { @apply grid size-7 shrink-0 place-items-center rounded-lg; }
 .rowActions a:hover { background: #edf4f9; }
-.rowActions a:last-child { color: #ae3b2c; }
+.rowActions a:last-child { color: #c65948; }
 .dialog { width: min(480px, calc(100% - 28px)); padding: 24px; }
 .dialog::backdrop { backdrop-filter: blur(4px); background: rgb(0 0 0 / 38%); }
 .dialog header, .dialog footer { @apply flex justify-between items-center; gap: 12px; }
@@ -71,15 +73,27 @@
 @media (max-width: 950px) { .walletMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) { .walletMetrics { grid-template-columns: minmax(0, 1fr); } }
 .beneficiaryLayout { @apply grid; grid-template-columns: minmax(230px, 31fr) minmax(0, 69fr); align-items: start; gap: 16px; }
-.beneficiaryOverview { @apply min-w-0 grid; gap: 14px; padding: 8px; background: #f7f7f7; border: 1px solid #e4e4e4; border-radius: 24px; }
-.beneficiaryAllocation { padding: 18px; min-height: 175px; border-radius: 18px; background: linear-gradient(#eaf6fc, #f7f7f7); }
+.beneficiaryOverview { @apply min-w-0 grid; gap: 16px; padding: 8px; background: #f9f9f9; border: 1px solid #e4e4e4; border-radius: 24px; }
+.beneficiaryAllocation { padding: 18px; min-height: 0; border-radius: 18px; background: linear-gradient(#eaf6fc, #f9f9f9); }
 .beneficiaryAllocation h3, .beneficiaryRuleTitle { font-size: 15px; @apply font-medium; }
-.beneficiaryAllocation strong { @apply block; margin-top: 28px; font-size: clamp(21px, 2.2vw, 34px); overflow-wrap: anywhere; }
+.beneficiaryAllocation h3 a { @apply flex items-center justify-between; gap: 8px; }
+.beneficiaryAllocation h3 img { flex: none; }
+.beneficiaryAllocation h3 a:hover { text-decoration: underline; }
+.beneficiaryAllocation strong { @apply block font-semibold; margin-top: 24px; font-size: clamp(22px, 2.3vw, 34px); line-height: 1.2; overflow-wrap: anywhere; }
+.beneficiaryAllocation > p { margin-top: 6px; }
 .beneficiaryAllocation p, .beneficiaryCard p, .beneficiaryCard dt { font-size: 13px; @apply text-form-muted; }
-.beneficiaryRuleTitle { padding-inline: 12px; }
-.beneficiaryCard { @apply grid; gap: 8px; padding: 16px; border: 1px solid #e4e4e4; border-radius: 16px; background: white; overflow-wrap: anywhere; }
+.beneficiaryRule { @apply grid; gap: 16px; }
+.beneficiaryRuleTitle { padding-inline: 18px; }
+.beneficiaryCard { @apply grid; gap: 6px; padding: 14px; border: 1px solid #e4e4e4; border-radius: 16px; background: white; overflow-wrap: anywhere; }
+.beneficiaryCard:is(dl) { gap: 12px; }
+.beneficiaryCard dd { margin-top: 2px; line-height: 1.35; }
 .beneficiaryCard > div { @apply relative; }
-.beneficiaryCard > div > button { @apply absolute; right: 0; top: 0; }
-.beneficiaryCard > button { min-height: 34px; border-radius: 8px; border: 1px solid #9fd0eb; color: #0874b5; }
-.beneficiaryNumber { font-size: clamp(21px, 2.4vw, 36px); margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
+.beneficiaryCard > div:has(> button) { padding-right: 28px; }
+.beneficiaryCard > div > button { @apply absolute grid size-6 place-items-center rounded-md; right: 0; top: 0; }
+.beneficiaryCard > div > button:hover { background: #f3f3f3; }
+.beneficiaryCard > div > button img { filter: brightness(0); }
+.beneficiaryCard > button { @apply flex items-center justify-center; gap: 6px; min-height: 34px; border-radius: 10px; border: 1px solid #9fd0eb; color: #0874b5; font-size: 14px; }
+.beneficiaryCard > dialog + p { margin-top: 6px; }
+.beneficiaryCard .beneficiaryNumber { font-size: clamp(24px, 2.8vw, 38px); margin: 4px 0 1px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.beneficiaryLayout [id="destination-list-title"] { scroll-margin-top: 105px; }
 @media (max-width: 780px) { .beneficiaryLayout { grid-template-columns: minmax(0, 1fr); } }

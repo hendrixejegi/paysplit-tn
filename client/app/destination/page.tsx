@@ -199,10 +199,8 @@ async function Destinations({ searchParams }: Pick<PageProps<"/destination">, "s
           </header>
           {beneficiaryList ? <BeneficiaryList page={page} status={filter} search={search}
             initial={listResponse.failed ? undefined : beneficiaryHistory(listResponse.data)} /> : <>
-            <TransactionTable key={href()} unavailable={listResponse.failed} rows={rows.map(row => {
-            const entry = transaction(row);
-            return { ...entry, href: entry.id ? `/transactions?type=${beneficiary ? "beneficiary" : "wallet"}&transaction=${entry.id}` : undefined };
-          })} />
+            <TransactionTable key={href()} unavailable={listResponse.failed} rows={rows.map(transaction)}
+              transferHistory={Boolean(expandedBeneficiary)} />
           <footer className={table.panelFooter}>
             <p>{listResponse.failed ? "History unavailable" : `Showing ${rows.length}${total === undefined ? "" : ` of ${total.toLocaleString("en-NG")}`} activity entries`}</p>
             {pages > 1 && <nav aria-label="Destination pages" className={table.pagination}>

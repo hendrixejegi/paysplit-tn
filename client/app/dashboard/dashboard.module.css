@@ -58,9 +58,9 @@
 .panels { @apply grid; grid-template-columns: minmax(0, 2.22fr) minmax(0, 1fr); gap: 16px; width: min(1400px, calc(100% - 40px)); margin-inline: auto; padding: 15px; border: 1px solid var(--border); border-radius: 32px; background: white; }
 .cash, .partition, .activity, .wallets { @apply min-w-0; }
 .cash { padding: 12px 20px 14px; }
-.cashHeader, .chartControls { @apply flex; align-items: end; @apply justify-between; gap: 14px; }
-.cash strong { @apply block; margin-top: 10px; @apply font-medium; font-size: 34px; }
-.chartControls { @apply items-center; font-size: 14px; margin-bottom: 12px; }
+.cashHeader { @apply flex flex-wrap justify-between; align-items: end; gap: 12px 16px; }
+.cash strong { @apply block font-medium; margin-top: 8px; font-size: clamp(24px, 3vw, 34px); line-height: 1.2; }
+.chartControls { @apply flex flex-wrap items-center; gap: 12px; font-size: 14px; }
 .legend { @apply flex items-center; gap: 7px; @apply whitespace-nowrap; }
 .legend i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
 .legend i:nth-of-type(2) { margin-left: 8px; background: #171918; }
@@ -68,33 +68,53 @@
 .dates form { right: 0; top: 100%; @apply grid; gap: 8px; width: max-content; }
 .dates label { @apply flex justify-between; gap: 8px; }
 .dates button { color: var(--link); @apply font-semibold; }
-.chartFrame { @apply grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; margin-top: 12px; }
-.axis { @apply flex flex-col; justify-content: space-around; height: 308px; color: #525960; font-size: 11px; text-align: right; @apply whitespace-nowrap; }
+.chartFrame { --plot-height: clamp(200px, 30vw, 308px); @apply grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 8px; margin-top: 24px; }
+.axis { @apply flex flex-col justify-between whitespace-nowrap; height: calc(var(--plot-height) + 1em); margin-top: -.5em; color: #525960; font-size: 11px; line-height: 1; text-align: right; }
 .chartScroll { overflow-x: auto; }
-.chart { @apply flex; min-width: max-content; height: 340px; }
-.chart li { @apply relative; flex: 1; min-width: 64px; @apply flex flex-col text-center; color: #525960; font-size: 13px; }
-.chart li > span:last-child { padding-top: 12px; }
-.bars { @apply relative; flex: 1; border-left: 1px dashed #e1e4e7; border-bottom: 1px solid #e1e4e7; background: repeating-linear-gradient(to bottom, transparent 0 calc(16.66% - 1px), #f1f3f5 calc(16.66% - 1px) 16.66%); }
+.chart { @apply flex w-full; }
+.chart li { @apply relative flex min-w-0 flex-1 flex-col text-center; color: #525960; font-size: 13px; }
+.chart[data-dense="true"] li { min-width: 64px; }
+.periodLabel { @apply truncate; padding: 10px 2px 0; }
+.bars { @apply relative; height: var(--plot-height); border-left: 1px dashed #e1e4e7; border-bottom: 1px solid #e1e4e7; background: repeating-linear-gradient(to bottom, transparent 0 calc(100% / 6 - 1px), #edf0f2 calc(100% / 6 - 1px) calc(100% / 6)); }
 .bars::after { content: ""; @apply absolute; inset: 50% 0 auto; border-top: 1px dashed #797f85; }
 .bars i { @apply absolute; left: 13%; width: 74%; }
 .walletBar { bottom: 50%; background: linear-gradient(#e8f6ff, #f8fcff); border-top: 2px solid var(--blue); border-radius: 15px 15px 0 0; }
 .beneficiaryBar { top: 50%; background: linear-gradient(#fdfdfd, #f3f4f4); border-bottom: 2px solid #171918; border-radius: 0 0 15px 15px; }
 .chartEmpty { min-height: 330px; @apply grid place-items-center text-form-muted; }
 .partition, .activity, .wallets { border: 1px solid var(--border); border-radius: 22px; background: #f8f8f8; padding: 8px; }
-.partition > h2, .wallets > h2 { padding: 10px 18px 13px; font-size: 18px; }
-.partitionBody { @apply flex flex-col items-center justify-between; gap: 25px; min-height: 392px; border: 1px solid var(--border); border-radius: 20px; background: white; padding: 48px 18px 19px; }
-.gauge { @apply grid place-items-center; width: min(188px, 100%); aspect-ratio: 1; margin-block: auto; border-radius: 50%; background: conic-gradient(#171918 0 var(--beneficiaries), #e4e4e4 var(--beneficiaries) var(--wallet-start), var(--blue) var(--wallet-start)); }
-.gauge > div { @apply flex flex-col justify-center items-center; gap: 3px; width: calc(100% - 20px); aspect-ratio: 1; border-radius: 50%; background: white; outline: 1px dashed #d0d5dd; outline-offset: -10px; }
-.gauge strong { font-size: 22px; @apply font-semibold; }
+.wallets { container-type: inline-size; border-radius: 24px; background: #f9f9f9; }
+.walletsHeader { @apply flex items-center justify-between; gap: 8px; padding: 8px 14px 10px; }
+.walletsHeader h2 { font-size: 18px; }
+.walletsHeader a { @apply grid size-7 place-items-center rounded-md; }
+.walletsHeader a:hover { background: #eee; }
+.partition { @apply flex flex-col; container-type: inline-size; border-radius: 24px; background: #f9f9f9; }
+.partitionHeader { @apply flex flex-wrap items-center justify-between; gap: 4px 10px; padding: 10px 18px 13px; }
+.partitionHeader h2 { font-size: 18px; }
+.partitionHeader a { @apply inline-flex items-center whitespace-nowrap; gap: 6px; color: var(--link); font-size: 14px; }
+.partitionBody { @apply flex flex-1 flex-col items-center justify-between; gap: 25px; min-height: 392px; border: 1px solid var(--border); border-radius: 20px; background: white; padding: 32px 18px 19px; }
+.gauge { @apply relative grid place-items-center; width: min(188px, 100%); aspect-ratio: 1; margin-block: auto; }
+.partitionRing { @apply absolute inset-0 size-full; fill: none; stroke-width: 11; }
+.partitionTrack { stroke: #e4e4e4; }
+.partitionGuide { stroke: #d0d5dd; stroke-width: 1; stroke-dasharray: 8 7; }
+.walletArc, .beneficiaryArc { stroke-linecap: round; }
+.walletArc { stroke: var(--blue); }
+.beneficiaryArc { stroke: #171918; }
+.gauge > div { @apply relative flex flex-col items-center justify-center text-center; gap: 3px; width: 83%; overflow-wrap: anywhere; }
+.gauge strong { font-size: clamp(16px, 8cqi, 22px); @apply font-semibold; }
 .gauge span { font-size: 12px; color: #167447; }
-.partitionBreakdown { @apply grid; grid-template-columns: repeat(2, 1fr); @apply w-full; gap: 12px; }
-.partitionBreakdown p { border-left: 4px solid #171918; padding-left: 9px; }
-.partitionBreakdown p:first-child { border-color: var(--blue); }
+.partitionBreakdown { @apply grid w-full grid-cols-2; gap: 12px; }
+.partitionBreakdown a { @apply flex min-w-0 items-center justify-between; gap: 6px; border-left: 4px solid #171918; padding-inline: 9px 3px; border-radius: 2px; }
+.partitionBreakdown a:first-child { border-color: var(--blue); }
+.partitionBreakdown a:hover, .partitionHeader a:hover { text-decoration: underline; }
+.partitionChevron { @apply block shrink-0; width: 12px; height: 12px; background-color: currentColor; mask: url("/dashboard/VuesaxLinearArrowRight2.svg") center / contain no-repeat; }
 .partitionBreakdown strong, .partitionBreakdown small { @apply block; }
-.partitionBreakdown strong { font-size: 17px; @apply font-medium; overflow-wrap: anywhere; }
+.partitionBreakdown strong { font-size: 17px; @apply font-medium whitespace-nowrap; }
 .partitionBreakdown small { @apply text-form-muted; }
+@container (max-width: 325px) {
+  .partitionBreakdown { @apply grid-cols-1; }
+}
 
-.activityHeader { @apply flex flex-wrap items-center; gap: 12px; padding: 0 14px 10px; }
+.activityHeader { @apply flex flex-wrap items-center; gap: 8px; padding: 0 12px 8px; }
 .activityHeader h2 { font-size: 18px; margin-right: auto; }
 .search, .tabs { @apply flex items-center; gap: 8px; border: 1px solid var(--border); @apply rounded-form-control; font-size: 14px; }
 .search { padding: 8px 12px; }
@@ -103,24 +123,46 @@
 .tabs a { padding: 7px; @apply whitespace-nowrap; border-radius: 9px; }
 .tabs a[aria-current] { background: white; }
 .tableWrap { overflow-x: auto; background: white; border: 1px solid var(--border); border-radius: 18px; }
-.tableWrap table { @apply w-full; min-width: 620px; border-collapse: collapse; text-align: left; font-size: 14px; }
-.tableWrap th, .tableWrap td { padding: 12px; border-bottom: 1px solid var(--border); }
+.tableWrap table { @apply w-full; min-width: 480px; border-collapse: collapse; text-align: left; font-size: clamp(12px, 1.1vw, 14px); }
+.tableWrap th, .tableWrap td { padding: 10px 8px; border-bottom: 1px solid var(--border); }
+.tableWrap th:first-child, .tableWrap td:first-child { padding-left: 12px; }
 .tableWrap th { color: #525960; font-weight: 400; }
 .tableWrap tr:last-child td { border-bottom: 0; }
-.destination { @apply flex items-center; gap: 10px; }
+.destination { @apply flex items-center; gap: 8px; overflow-wrap: anywhere; }
+.destination img { flex-shrink: 0; }
+.activityCategory { @apply inline-block; border: 1px solid #eee; border-radius: 6px; background: #f8f8f8; padding: 2px 6px; }
+.activityAmount { @apply whitespace-nowrap font-medium; color: var(--link); font-variant-numeric: tabular-nums; }
+.activityDetail { @apply grid size-6 place-items-center; }
 .transactionStatus { padding: 4px 7px; border-radius: 20px; background: #eef1f4; font-size: 12px; }
 .transactionStatus[data-status="success"] { color: #196840; background: #eaf5ee; }
 .transactionStatus[data-status="failed"] { color: #9c2c29; background: #fbecea; }
 .activityFooter, .empty { color: #525960; font-size: 14px; padding: 14px 10px 5px; }
-.wallet { @apply grid; grid-template-columns: auto minmax(0, 1fr) auto; @apply items-center; gap: 10px; padding: 12px 14px; border-radius: 20px; background: #f4edff; }
-.wallet + .wallet { margin-top: 2px; }
-.wallet strong, .wallet small { @apply block; overflow-wrap: anywhere; }
-.wallet strong { @apply font-medium; }
+.activityFooter { @apply flex flex-wrap items-center justify-between; gap: 6px; padding-block: 9px 3px; }
+.activityFooter a { @apply inline-flex items-center; gap: 4px; color: var(--link); }
+.activityFooter a:hover { text-decoration: underline; }
+.walletList { @apply grid; gap: 2px; }
+.wallet { @apply grid items-center; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; min-height: 70px; padding: 9px 12px; border-radius: 16px; background: linear-gradient(110deg, #f1e7ff, #f8f2ff); }
+.walletLabel { @apply min-w-0; font-size: 14px; line-height: 1.25; }
+.walletLabel strong, .walletLabel small { @apply block; overflow-wrap: break-word; }
+.walletLabel strong { @apply font-semibold; }
+.walletLabel small { @apply text-form-muted; margin-top: 3px; font-size: 12px; }
+.walletBalance { @apply whitespace-nowrap font-medium; font-size: 16px; font-variant-numeric: tabular-nums; }
 .walletIcon { @apply grid place-items-center; width: 39px; height: 39px; border-radius: 7px; background: #823af0; }
-.wallet[data-category="travel"] { background: #e9fbed; }
+.wallet[data-category="travel"] { background: linear-gradient(110deg, #e4fae9, #f0fcf1); }
 .wallet[data-category="travel"] .walletIcon { background: #117625; }
-.wallet[data-category="emergency"] { background: #ffede6; }
+.wallet[data-category="emergency"] { background: linear-gradient(110deg, #ffe9df, #fff3ee); }
 .wallet[data-category="emergency"] .walletIcon { background: #e64f26; }
+@container (max-width: 300px) {
+  .wallet { padding-inline: 8px; gap: 7px; }
+  .walletIcon { width: 34px; height: 34px; }
+  .walletLabel, .walletBalance { font-size: 13px; }
+  .walletLabel small { font-size: 11px; }
+}
+@container (max-width: 225px) {
+  .wallet { grid-template-columns: auto minmax(0, 1fr); row-gap: 3px; }
+  .walletIcon { grid-row: span 2; }
+  .walletBalance { grid-column: 2; }
+}
 
 .onboarding { @apply flex items-center justify-between; gap: 16px; margin: 34px 60px 16px; padding: 18px 20px; border: 1px solid #8ccfff; border-radius: 20px; background: linear-gradient(110deg, #fff, #f1f8fb); }
 .onboarding > div { @apply flex items-center; gap: 12px; }
@@ -136,7 +178,6 @@
 
 @media (max-width: 1100px) {
   .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cashHeader { @apply flex-wrap; }
 }
 @media (max-width: 800px) {
   .topbar { grid-template-columns: 1fr auto; padding-inline: 16px; }
@@ -162,7 +203,8 @@
   .metric:last-child { grid-column: 1 / -1; }
   .panels { width: calc(100% - 20px); padding: 8px; border-radius: 20px; }
   .cash { padding-inline: 8px; }
-  .chartControls { @apply flex-wrap; }
+  .chart[data-dense="false"] li:not(:first-child):not(:last-child):nth-child(even) .periodLabel { visibility: hidden; }
+  .chart[data-dense="false"] .periodLabel { font-size: 10px; }
   .activityHeader { padding-inline: 4px; }
   .accountDetails dl { left: 0; }
   .onboarding { align-items: flex-start; @apply flex-col; margin: 16px; padding: 14px; }

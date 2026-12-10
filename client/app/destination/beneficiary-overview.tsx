@@ -17,18 +17,23 @@ export function BeneficiaryOverview({ beneficiary, name, currency, unavailable }
   const fullNumber = number && /^\d{10}$/.test(number) ? number : undefined;
   return <aside className={styles.beneficiaryOverview} aria-label="Beneficiary overview">
     <div className={styles.beneficiaryAllocation}>
-      <h3>Total Allocated</h3>
+      <h3><a href="#destination-list-title">
+        Total Allocated
+        <Image src="/dashboard/VuesaxLinearArrowRight2.svg" width={16} height={16} alt="" />
+      </a></h3>
       <strong>{money(minorAmount(beneficiary.totalAllocated ?? beneficiary.totalAllocatedAmount), currency)}</strong>
       <p>Cumulative salary split</p>
     </div>
-    <h3 className={styles.beneficiaryRuleTitle}>Linked Rule</h3>
-    <section className={styles.beneficiaryCard} aria-label="Linked rule">
-      {method && value !== undefined ? <>
-        <p>Allocation Method &amp; Value</p>
-        <strong>{method === "percentage" ? `${value}%` : money(value / 100, currency)}</strong>
-        {id && <><WalletRuleButton /><LinkedRuleForm rule={{ id, method, value: method === "fixed" ? value / 100 : value }} currency={currency} /></>}
-        {rule.updatedAt != null && <p>Last Modified {dateLabel(rule.updatedAt)}</p>}
-      </> : <p>No linked rule available.</p>}
+    <section className={styles.beneficiaryRule} aria-labelledby="beneficiary-linked-rule">
+      <h3 id="beneficiary-linked-rule" className={styles.beneficiaryRuleTitle}>Linked Rule</h3>
+      <div className={styles.beneficiaryCard}>
+        {method && value !== undefined ? <>
+          <p>Allocation Method &amp; Value</p>
+          <strong>{method === "percentage" ? `${value}%` : money(value / 100, currency)}</strong>
+          {id && <><WalletRuleButton icon /><LinkedRuleForm rule={{ id, method, value: method === "fixed" ? value / 100 : value }} currency={currency} /></>}
+          {rule.updatedAt != null && <p>Last Modified: {dateLabel(rule.updatedAt)}</p>}
+        </> : <p>No linked rule available.</p>}
+      </div>
     </section>
     <dl className={styles.beneficiaryCard}>
       <div>
