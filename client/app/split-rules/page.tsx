@@ -9,7 +9,7 @@ import { safeId } from "@/lib/transaction-display";
 import { ProfileDialog } from "../dashboard/profile-dialog";
 import dash from "../dashboard/dashboard.module.css";
 import table from "../transactions/transactions.module.css";
-import { RuleDialog, type RuleDetails } from "./rule-dialog";
+import { AddRuleButton, RuleDialog, type RuleDetails } from "./rule-dialog";
 import styles from "./split-rules.module.css";
 
 const tabs = [["all", "All"], ["active", "Active"], ["paused", "Paused"]] as const;
@@ -118,9 +118,7 @@ async function Rules({ searchParams }: Pick<PageProps<"/split-rules">, "searchPa
         <div><h1>Split Rules</h1><nav aria-label="Breadcrumb">
           <Link href="/dashboard">Dashboard</Link><span aria-hidden="true">/</span><span aria-current="page">Split Rules</span>
         </nav></div>
-        <Link className="primary" href={href({ mode: "add" })} scroll={false} prefetch={false}>
-          <Image src="/dashboard/VuesaxLinearAdd.svg" width={16} height={16} alt="" /> Add New Rule
-        </Link>
+        <AddRuleButton currency={displayCurrency} />
       </div>
       <div className={table.surface}>
         <AllocationSummary summary={summaryData} currency={displayCurrency} unavailable={summary.failed} />

@@ -5,7 +5,7 @@ import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import form from "../dashboard/create-wallet.module.css";
 import choices from "../dashboard/setup-checklist.module.css";
-import { deleteRule, saveRule, setRuleStatus } from "./rule-actions";
+import { deleteRule, loadRuleDestinations, saveRule, setRuleStatus } from "./rule-actions";
 import styles from "./rule-dialog.module.css";
 
 type Option = { id: string; name: string; balance?: string };
@@ -14,33 +14,65 @@ export type RuleDetails = {
   destinationId?: string; destination: string; method: "fixed" | "percentage"; value?: number; status?: string;
 };
 
-export function RuleDialog({ mode, rule, wallets, beneficiaries, returnTo }: {
+export function AddRuleButton({ currency }: { currency: string }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  return <>
+    <button ref={trigger} type="button" className="primary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Image src="/dashboard/VuesaxLinearAdd.svg" width={16} height={16} alt="" /> Add New Rule
+    </button>
+    {open && <RuleDialog mode="add" currency={currency} onClose={() => {
+      setOpen(false);
+      trigger.current?.focus();
+    }} />}
+  </>;
+}
+
+export function RuleDialog({ mode, rule, wallets = [], beneficiaries = [], returnTo, currency, onClose }: {
   mode: "add" | "edit" | "status" | "delete"; rule?: RuleDetails;
-  wallets: Option[]; beneficiaries: Option[]; returnTo: string;
+  wallets?: Option[]; beneficiaries?: Option[]; returnTo?: string;
+  currency?: string; onClose?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
-  const [destinationType, setDestinationType] = useState(rule?.destinationType ?? (wallets.length ? "wallet" : "beneficiary"));
+  const [destinationType, setDestinationType] = useState(rule?.destinationType ?? (currency || wallets.length ? "wallet" : "beneficiary"));
+  const [destinations, setDestinations] = useState<Awaited<ReturnType<typeof loadRuleDestinations>>>();
+  const [attempt, setAttempt] = useState(0);
   const [method, setMethod] = useState(rule?.method ?? "fixed");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const nextStatus = rule?.status === "paused" ? "active" : "paused";
   const creating = mode === "add";
   const title = { add: "Create Split Rule", edit: "Edit Split Rule", status: nextStatus === "active" ? "Resume Rule" : "Pause Rule", delete: "Delete Rule" }[mode];
-  const options = destinationType === "wallet" ? wallets : beneficiaries;
+  const loadedOptions = destinations?.[destinationType === "wallet" ? "wallets" : "beneficiaries"];
+  const loading = Boolean(currency && !destinations);
+  const loadFailed = loadedOptions === null;
+  const options = currency ? loadedOptions ?? [] : destinationType === "wallet" ? wallets : beneficiaries;
   const editing = mode === "add" || mode === "edit";
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
     return () => element?.close();
   }, []);
+  useEffect(() => {
+    if (!currency) return;
+    let active = true;
+    loadRuleDestinations(currency).then(result => {
+      if (active) setDestinations(result);
+    }).catch(() => {
+      if (active) setDestinations({ wallets: null, beneficiaries: null });
+    });
+    return () => { active = false; };
+  }, [currency, attempt]);
   function close() {
     dialog.current?.close();
-    router.replace(returnTo, { scroll: false });
+    if (onClose) onClose();
+    else if (returnTo) router.replace(returnTo, { scroll: false });
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || (mode !== "add" && !rule)) return;
+    if (saving || loading || loadFailed || (mode !== "add" && !rule)) return;
     const data = new FormData(event.currentTarget);
     const raw = String(data.get("value") ?? "");
     const [whole, fraction = ""] = raw.split(".");
@@ -69,9 +101,10 @@ export function RuleDialog({ mode, rule, wallets, beneficiaries, returnTo }: {
     <header className={form.header}><h2 id="rule-dialog-title">{title}</h2>
       {creating ? <p id="rule-dialog-description" className={styles.description}>
         Configure automatic distribution of incoming funds.
-      </p> : <button type="button" onClick={close} disabled={saving} aria-label="Close">
+      </p> : null}
+      <button type="button" onClick={close} disabled={saving} aria-label="Close">
         <Image src="/auth/1-imgXClose.svg" width={24} height={24} alt="" />
-      </button>}
+      </button>
     </header>
     <form onSubmit={submit}>
       <div className={form.body}>
@@ -104,15 +137,24 @@ export function RuleDialog({ mode, rule, wallets, beneficiaries, returnTo }: {
               </div>
             </fieldset>
             <label className={styles.destination}>{destinationType === "wallet" ? "Select Wallet" : "Select Beneficiary"} *
-              <select key={destinationType} name="destination" required
+              <select key={destinationType} name="destination" required disabled={loading || loadFailed}
               defaultValue={rule?.destinationType === destinationType ? rule.destinationId ?? "" : ""}>
-              <option value="">{options.length ? "Select an option" : destinationType === "wallet" ? "No wallets available" : "No beneficiaries available"}</option>
+              <option value="">{loading ? "Loading destinations…" : loadFailed ? "Destinations unavailable" :
+                options.length ? "Select an option" : destinationType === "wallet" ? "No wallets available" : "No beneficiaries available"}</option>
               {rule?.destinationType === destinationType && rule.destinationId && !options.some(option => option.id === rule.destinationId) &&
                 <option value={rule.destinationId}>{rule.destination}</option>}
               {options.map(option => <option key={option.id} value={option.id}>
                 {option.balance ? `${option.name} (current bal: ${option.balance})` : option.name}
               </option>)}
             </select></label>
+            {loading && <span role="status">Loading wallets and beneficiaries…</span>}
+            {loadFailed && <div>
+              <p role="alert">Couldn’t load {destinationType === "wallet" ? "wallets" : "beneficiaries"}.</p>
+              <button type="button" className="text-link" onClick={() => {
+                setDestinations(undefined);
+                setAttempt(value => value + 1);
+              }}>Retry</button>
+            </div>}
             <fieldset>
               <legend>Allocation Method &amp; Value *</legend>
               <div className={choices.methods}>
@@ -132,7 +174,8 @@ export function RuleDialog({ mode, rule, wallets, beneficiaries, returnTo }: {
       </div>
       <footer className={form.actions}>
         {!creating && <button type="button" onClick={close} disabled={saving}>Cancel</button>}
-        <button type="submit" className={creating ? `primary ${styles.activate}` : "primary"} disabled={saving || (!creating && !rule)}>
+        <button type="submit" className={creating ? `primary ${styles.activate}` : "primary"}
+          disabled={saving || loading || loadFailed || (!creating && !rule)}>
           {saving ? "Saving…" : creating ? "Activate Split Rule" : editing ? "Save Rule" : title}
         </button>
       </footer>
