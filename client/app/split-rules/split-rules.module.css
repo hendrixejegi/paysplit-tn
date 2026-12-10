@@ -13,9 +13,19 @@
 .legend { @apply flex flex-wrap; gap: 8px 16px; }
 .legend li { @apply flex items-center; gap: 6px; }
 .legend span { width: 10px; height: 10px; border-radius: 50%; background: #cbd3da; }
+.rulesTable table { min-width: 720px; table-layout: fixed; }
+.rulesTable th, .rulesTable td { padding-block: 12px; vertical-align: middle; }
+.rulesTable th:first-child { width: 17%; }
+.rulesTable th:nth-child(2) { width: 25%; }
+.rulesTable th:nth-child(3) { width: 13%; }
+.rulesTable th:nth-child(4) { width: 14%; }
+.rulesTable th:last-child { width: 132px; }
+.rulesTable td:nth-child(-n + 2) { overflow-wrap: anywhere; }
+.rulesTable td:nth-child(3), .rulesTable td:nth-child(5) { font-variant-numeric: tabular-nums; }
 .rowActions { @apply flex; gap: 4px; }
-.rowActions a { @apply grid place-items-center; width: 32px; height: 32px; border-radius: 8px; font-size: 18px; }
+.rowActions a { @apply grid place-items-center; width: 32px; height: 32px; border-radius: 8px; }
 .rowActions a:hover { background: #edf4f9; }
+.rowActions a:focus-visible { outline: 2px solid #0874b5; outline-offset: -2px; }
 .rowActions a:last-child { color: #ae3b2c; }
 .paused { display: inline-block; margin-left: 8px; padding: 2px 6px; border-radius: 6px; background: #f4efe1; color: #715018; font-size: 12px; }
 @media (max-width: 640px) {

@@ -14,6 +14,21 @@ import styles from "./split-rules.module.css";
 const tabs = [["all", "All"], ["active", "Active"], ["paused", "Paused"]] as const;
 const colors = ["#2da4ef", "#17bdbd", "#171918", "#0b637b", "#244598"];
 const limit = 10;
+const actions = ["status", "edit", "delete"] as const;
+
+function RuleActionIcon({ action, paused }: { action: (typeof actions)[number]; paused: boolean }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {action === "status" && (paused
+      ? <path d="m9 5 11 7-11 7z" />
+      : <path d="M8 5h2v14H8zM14 5h2v14h-2z" />)}
+    {action === "edit" && <>
+      <path d="M11 4H8a5 5 0 0 0-5 5v7a5 5 0 0 0 5 5h7a5 5 0 0 0 5-5v-3" />
+      <path d="m10 13-.6 3.1 3.1-.6 7.6-7.6a2.2 2.2 0 0 0-3.1-3.1L10 13ZM15.8 6.7l3.1 3.1" />
+    </>}
+    {action === "delete" && <path d="M3 6h18M9 6V4h6v2M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v6m4-6v6" />}
+  </svg>;
+}
 
 export function RuleListPanel({ page, status, search, displayCurrency, initialHistory, initialSummary }: {
   page: number; status: string; search?: string; displayCurrency: string;
@@ -65,13 +80,13 @@ export function RuleListPanel({ page, status, search, displayCurrency, initialHi
               </nav>
             </div>
           </header>
-          <div className={table.tableWrap}><table>
+          <div className={`${table.tableWrap} ${styles.rulesTable}`}><table>
             <thead><tr>{["Rule Name", "Destination", "Method", "Date Created", "Allocated This Month", "Action"].map(title =>
               <th key={title} scope="col">{title}</th>)}</tr></thead>
             <tbody>{rows.length ? rows.map((row, index) => {
               const id = safeId(row.id ?? row.ruleId);
               const entry = ruleDetails(row, id ?? "");
-              const statusLabel = entry.status === "paused" ? "Resume" : "Pause";
+              const titles = { status: entry.status === "paused" ? "Resume" : "Pause", edit: "Edit", delete: "Delete" };
               return <tr key={id ?? index}>
                 <td>{entry.name}{entry.status === "paused" && <span className={styles.paused}>Paused</span>}</td>
                 <td>{entry.destination}</td>
@@ -79,9 +94,10 @@ export function RuleListPanel({ page, status, search, displayCurrency, initialHi
                 <td>{dateLabel(row.createdAt ?? row.dateCreated, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</td>
                 <td>{money(minorAmount(row.allocatedThisMonth ?? row.allocatedThisMonthAmount), displayCurrency)}</td>
                 <td>{id && <div className={styles.rowActions}>
-                  {([["status", statusLabel, entry.status === "paused" ? "▶" : "Ⅱ"], ["edit", "Edit", "✎"], ["delete", "Delete", "×"]] as const)
-                    .map(([action, title, icon]) => <Link key={action} href={href({ mode: action, id })} scroll={false} prefetch={false}
-                      aria-label={`${title} ${entry.name}`} title={title}><span aria-hidden="true">{icon}</span></Link>)}
+                  {actions.map(action => <Link key={action} href={href({ mode: action, id })} scroll={false} prefetch={false}
+                    aria-label={`${titles[action]} ${entry.name}`} title={titles[action]}>
+                    <RuleActionIcon action={action} paused={entry.status === "paused"} />
+                  </Link>)}
                 </div>}</td>
               </tr>;
             }) : <tr><td colSpan={6} className={table.empty}>{history.isPending ? "Loading split rules…" : history.isLoadingError ? "Split rules are unavailable." : "No split rules to display."}</td></tr>}</tbody>
