@@ -4,7 +4,7 @@ PaySplit is a salary allocation web app. Users verify their identity, configure
 wallets and beneficiaries, and create rules that allocate incoming salary.
 The supplied Talent Nation sandbox handles verification, balances, and payments.
 
-[Live app](https://paysplit-tn.vercel.app/) · [Demo video](https://youtu.be/zC3_9IAeplQ) · [Tool choices](TOOL-CHOICES.md)
+[Live app](https://paysplit-tn.vercel.app/) · [Demo video (Onboarding flow)](https://drive.google.com/file/d/1Yt9wSgythrkZzDtm7VWXnhVIljHXp4zG/view?usp=drivesdk) · [Tool choices](TOOL-CHOICES.md)
 
 ## Run locally
 
